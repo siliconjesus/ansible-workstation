@@ -1,0 +1,66 @@
+# ansible-workstation
+
+Ansible playbook that turns a fresh Fedora install into my AI + gaming workstation:
+NVIDIA driver for two GPUs (RTX 5060 + RTX 3060 Ti), Steam, LM Studio, desktop apps,
+snapshots and my dotfiles. A reinstall is: install Fedora, turn on SSH, run this.
+
+The 2020 Fedora 33 version is kept in [`legacy/`](legacy/) for reference.
+
+## Use
+
+On the control machine (needs ansible-core 2.15 or newer for the `dnf5` module):
+
+```bash
+ansible-galaxy collection install -r requirements.yml
+```
+
+```bash
+cp inventory/hosts.example.yml inventory/hosts.yml
+```
+
+Then put the machine's IP and user in `inventory/hosts.yml` (gitignored) and review
+`inventory/group_vars/ai_gaming.yml`.
+
+```bash
+ansible-playbook site.yml -K --check --diff
+```
+
+Dry run: shows what would change. Some tasks depend on packages earlier tasks install,
+so the dry run reports a few errors on a fresh machine; that's expected.
+
+```bash
+ansible-playbook site.yml -K
+```
+
+Real run. `-K` asks for your sudo password. Run one part with `--tags nvidia`, `--tags apps`, etc.
+
+## Roles
+
+| Role | What it does |
+|---|---|
+| `base` | dnf keeps 3 kernels, full update, htop/btop/nvtop and other tools, timezone, SSH key, key-only SSH |
+| `repos` | RPM Fusion (free + nonfree), VS Code and Google Chrome repos, Flathub |
+| `nvidia` | RPM Fusion `akmod-nvidia` built with the **open** kernel modules (required for RTX 50-series), checks the module, optional reboot, lists GPUs with `nvidia-smi` |
+| `snapper` | btrfs snapshots of `/` and `/home` with timeline cleanup (replaces Bazzite's rollback) |
+| `network` | Intel NIC drop workarounds, off by default: EEE off per interface, extra kernel args such as `pcie_aspm=off` |
+| `apps` | VS Code, Chrome, Discord (Flathub); lists wanted apps that don't have an install source yet |
+| `gaming` | Steam, gamescope, MangoHud, gamemode |
+| `lmstudio` | LM Studio AppImage + menu entry; firewall rule opening the server port to the LAN only when `lmstudio_server_lan: true` |
+| `dotfiles` | Clones [rcfiles](https://github.com/siliconjesus/rcfiles) and links `.bashrc` / `.vimrc` (old files saved as `*.pre-ansible`) |
+| `containers` | Optional: podman + NVIDIA Container Toolkit with CDI, for CUDA tools outside LM Studio |
+
+## Manual steps (need someone at the machine)
+
+- **BIOS:** update it; turn on Resizable BAR and Above 4G Decoding.
+- **Secure Boot:** if it's on, the NVIDIA module only loads after you enroll the akmods key once:
+  `sudo mokutil --import /etc/pki/akmods/certs/public_key.der`, reboot, and confirm the
+  enrollment in the blue MOK screen.
+- **LM Studio:** launch it once, update the CUDA runtime (My Models → Runtime), then run
+  `~/.lmstudio/bin/lms bootstrap` to get the `lms` CLI.
+- **Monitors** go on the RTX 5060; games then render on it.
+
+## Not done yet
+
+- Snapshots around every dnf transaction (dnf5 actions plugin); take one by hand before big updates for now.
+- Gemini Desktop, Claude Desktop, TMOG: no install source chosen (see `roles/apps/defaults/main.yml`).
+- Testing in a Fedora VM (with `nvidia_enabled: false`), and a kickstart file for a hands-off install.

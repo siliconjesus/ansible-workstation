@@ -1,0 +1,11 @@
+---
+- name: Install gaming packages
+  ansible.builtin.dnf5:
+    name: "{{ gaming_packages }}"
+    state: present
+
+- name: Let the user use gamemode
+  ansible.builtin.user:
+    name: "{{ workstation_user }}"
+    groups: gamemode
+    append: true

@@ -1,0 +1,22 @@
+---
+# Desktop apps. Steam is in the gaming role, LM Studio in the lmstudio role,
+# the NVIDIA driver in the nvidia role, and htop/btop/nvtop in the base role.
+
+# From Fedora or the third-party repos set up by the repos role
+apps_dnf_packages:
+  - code                    # VS Code (Microsoft repo)
+  - google-chrome-stable    # Chrome (Google repo)
+
+# From Flathub
+apps_flatpaks:
+  - com.discordapp.Discord
+
+# Wanted, but no install source chosen yet. Listed here so they aren't forgotten;
+# the role only prints them. Move each one into a list above once its source is settled.
+apps_pending:
+  - name: Gemini Desktop
+    note: no official Google build for Linux confirmed; check before using a third-party wrapper
+  - name: Claude Desktop
+    note: check claude.ai/download for an official Linux build before using a community package
+  - name: TMOG
+    note: what is this? (ask Jon)

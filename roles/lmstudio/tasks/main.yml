@@ -1,0 +1,56 @@
+---
+# LM Studio ships its own CUDA runtime, so only the NVIDIA driver is needed.
+# After the first launch, update runtimes in My Models -> Runtime (RTX 50-series
+# needs a recent CUDA llama.cpp runtime), then run `~/.lmstudio/bin/lms bootstrap`.
+- name: Applications folder
+  ansible.builtin.file:
+    path: "{{ lmstudio_dir }}"
+    state: directory
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_user }}"
+    mode: "0755"
+
+- name: Download LM Studio AppImage
+  ansible.builtin.get_url:
+    url: "{{ lmstudio_appimage_url }}"
+    dest: "{{ lmstudio_dir }}/{{ lmstudio_appimage_url | basename }}"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_user }}"
+    mode: "0755"
+  when: lmstudio_appimage_url | length > 0
+
+- name: Stable name for the current version
+  ansible.builtin.file:
+    src: "{{ lmstudio_dir }}/{{ lmstudio_appimage_url | basename }}"
+    dest: "{{ lmstudio_dir }}/LM-Studio.AppImage"
+    state: link
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_user }}"
+  when: lmstudio_appimage_url | length > 0
+
+- name: Menu entry
+  ansible.builtin.copy:
+    dest: "/home/{{ workstation_user }}/.local/share/applications/lm-studio.desktop"
+    content: |
+      [Desktop Entry]
+      Name=LM Studio
+      Exec={{ lmstudio_dir }}/LM-Studio.AppImage --no-sandbox %U
+      Type=Application
+      Categories=Development;
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_user }}"
+    mode: "0644"
+  when: lmstudio_appimage_url | length > 0
+
+- name: Open the LM Studio server to the LAN only
+  ansible.posix.firewalld:
+    rich_rule: 'rule family="ipv4" source address="{{ lmstudio_lan_cidr }}" port port="{{ lmstudio_port }}" protocol="tcp" accept'
+    permanent: true
+    immediate: true
+    state: "{{ 'enabled' if lmstudio_server_lan | bool else 'disabled' }}"
+
+- name: Next steps
+  ansible.builtin.debug:
+    msg: >-
+      {{ 'LM Studio skipped: set lmstudio_appimage_url in group_vars.' if lmstudio_appimage_url | length == 0
+         else 'Launch LM Studio once, update its CUDA runtime, then run ~/.lmstudio/bin/lms bootstrap.' }}

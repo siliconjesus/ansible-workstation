@@ -1,0 +1,21 @@
+---
+base_packages:
+  - git
+  - vim-enhanced
+  - tmux
+  - htop
+  - btop
+  - nvtop
+  - fastfetch
+  - ethtool
+  - pciutils
+  - lm_sensors
+  - fuse-libs        # AppImages (LM Studio)
+  - flatpak
+  - openssh-server
+  - python3-libdnf5
+base_installonly_limit: 3
+# Public key(s) to authorize for workstation_user; default is this Mac's key.
+base_ssh_pubkeys:
+  - "{{ lookup('file', lookup('env', 'HOME') ~ '/.ssh/id_rsa.pub') }}"
+base_ssh_password_auth: false

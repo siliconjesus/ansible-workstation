@@ -1,0 +1,6 @@
+---
+profile: production
+exclude_paths:
+  - legacy/
+  - collections/
+  - inventory/hosts.yml

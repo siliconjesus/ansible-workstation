@@ -1,0 +1,22 @@
+---
+# Settings for the Fedora AI + gaming box (RTX 5060 + RTX 3060 Ti).
+# Role defaults live in roles/<role>/defaults/main.yml; override them here or in host_vars.
+
+workstation_user: "{{ ansible_user }}"
+timezone: America/New_York
+
+# NVIDIA: open kernel modules are required for RTX 50-series.
+nvidia_enabled: true
+nvidia_open_kmod: true
+nvidia_allow_reboot: false        # set true to let the play reboot after the driver build
+
+# Intel NIC drop workaround (Bazzite + ASUS boards). Off unless drops come back on Fedora.
+network_eee_off_interfaces: []    # e.g. [enp5s0]
+network_kernel_args: []             # e.g. [pcie_aspm=off]
+
+# LM Studio
+lmstudio_appimage_url: ""         # paste the current Linux AppImage URL from lmstudio.ai/download
+lmstudio_server_lan: false
+lmstudio_lan_cidr: 192.168.1.0/24
+
+containers_enabled: false

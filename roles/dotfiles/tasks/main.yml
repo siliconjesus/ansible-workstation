@@ -1,0 +1,28 @@
+---
+- name: Clone rcfiles
+  ansible.builtin.git:
+    repo: "{{ dotfiles_repo }}"
+    dest: "{{ dotfiles_dest }}"
+    version: master
+    update: true
+  become: true
+  become_user: "{{ workstation_user }}"
+
+- name: Back up existing dotfiles that aren't links yet
+  ansible.builtin.command: mv {{ item.value }} {{ item.value }}.pre-ansible
+  args:
+    chdir: "/home/{{ workstation_user }}"
+    removes: "/home/{{ workstation_user }}/{{ item.value }}"
+    creates: "/home/{{ workstation_user }}/{{ item.value }}.pre-ansible"
+  loop: "{{ dotfiles_links | dict2items }}"
+  become: true
+  become_user: "{{ workstation_user }}"
+
+- name: Link dotfiles
+  ansible.builtin.file:
+    src: "{{ dotfiles_dest }}/{{ item.key }}"
+    dest: "/home/{{ workstation_user }}/{{ item.value }}"
+    state: link
+  loop: "{{ dotfiles_links | dict2items }}"
+  become: true
+  become_user: "{{ workstation_user }}"

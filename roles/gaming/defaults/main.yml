@@ -1,0 +1,6 @@
+---
+gaming_packages:
+  - steam          # RPM Fusion nonfree
+  - gamescope
+  - mangohud
+  - gamemode

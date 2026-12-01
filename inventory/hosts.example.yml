@@ -1,0 +1,9 @@
+---
+# Copy to inventory/hosts.yml (gitignored) and fill in your host.
+all:
+  children:
+    ai_gaming:
+      hosts:
+        gamebox:
+          ansible_host: 192.0.2.10   # your machine's IP
+          ansible_user: jon

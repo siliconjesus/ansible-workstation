@@ -1,0 +1,6 @@
+---
+nvidia_packages:
+  - akmod-nvidia
+  - xorg-x11-drv-nvidia-cuda      # nvidia-smi and CUDA libraries for apps like LM Studio
+  - xorg-x11-drv-nvidia-power
+  - libva-nvidia-driver

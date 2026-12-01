@@ -1,0 +1,18 @@
+---
+# Optional (containers_enabled): podman with GPU access through NVIDIA's CDI specs,
+# for CUDA tools that run outside LM Studio.
+- name: NVIDIA container toolkit repo
+  ansible.builtin.get_url:
+    url: https://nvidia.github.io/libnvidia-container/stable/rpm/nvidia-container-toolkit.repo
+    dest: /etc/yum.repos.d/nvidia-container-toolkit.repo
+    mode: "0644"
+
+- name: Install podman and the toolkit
+  ansible.builtin.dnf5:
+    name: [podman, nvidia-container-toolkit]
+    state: present
+
+- name: Generate the CDI spec for the GPUs
+  ansible.builtin.command: nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
+  args:
+    creates: /etc/cdi/nvidia.yaml
