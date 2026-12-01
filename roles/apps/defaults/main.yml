@@ -19,4 +19,4 @@ apps_pending:
   - name: Claude Desktop
     note: check claude.ai/download for an official Linux build before using a community package
   - name: TMOG
-    note: what is this? (ask Jon)
+    note: install source not chosen yet

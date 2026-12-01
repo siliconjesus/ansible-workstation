@@ -6,4 +6,4 @@ all:
       hosts:
         gamebox:
           ansible_host: 192.0.2.10   # your machine's IP
-          ansible_user: jon
+          ansible_user: youruser
