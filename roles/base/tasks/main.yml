@@ -18,6 +18,12 @@
     name: "{{ base_packages }}"
     state: present
 
+- name: Set the hostname
+  ansible.builtin.hostname:
+    name: "{{ base_hostname }}"
+    use: systemd
+  when: base_hostname | length > 0
+
 - name: Set timezone
   community.general.timezone:
     name: "{{ timezone }}"

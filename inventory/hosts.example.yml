@@ -7,3 +7,4 @@ all:
         gamebox:
           ansible_host: 192.0.2.10   # your machine's IP
           ansible_user: youruser
+          base_hostname: gamebox      # static hostname the base role sets

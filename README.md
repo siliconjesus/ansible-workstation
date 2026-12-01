@@ -38,7 +38,7 @@ Real run. `-K` asks for your sudo password. Run one part with `--tags nvidia`, `
 
 | Role | What it does |
 |---|---|
-| `base` | dnf keeps 3 kernels, full update, htop/btop/nvtop and other tools, timezone, SSH key, key-only SSH |
+| `base` | hostname (`base_hostname`), dnf keeps 3 kernels, full update, htop/btop/nvtop and other tools, timezone, SSH key, key-only SSH |
 | `repos` | RPM Fusion (free + nonfree), VS Code and Google Chrome repos, Flathub |
 | `nvidia` | RPM Fusion `akmod-nvidia` built with the **open** kernel modules (required for RTX 50-series), checks the module, optional reboot, lists GPUs with `nvidia-smi` |
 | `snapper` | btrfs snapshots of `/` and `/home` with timeline cleanup (replaces Bazzite's rollback) |
