@@ -39,3 +39,15 @@
     flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
     method: system
     state: present
+
+- name: Read Flathub's settings
+  ansible.builtin.command: flatpak remotes --system --columns=name,options
+  register: repos_flatpak_remotes
+  changed_when: false
+  check_mode: false
+
+# Fedora adds Flathub with a filter that hides most apps; remove it and enable the remote.
+- name: Use the full, unfiltered Flathub
+  ansible.builtin.command: flatpak remote-modify --system --no-filter --enable flathub
+  when: repos_flatpak_remotes.stdout_lines | select('match', '^flathub\\s.*(filtered|disabled)') | list | length > 0
+  changed_when: true

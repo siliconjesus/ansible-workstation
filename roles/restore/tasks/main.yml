@@ -1,0 +1,52 @@
+---
+- name: Restore from backup
+  when: restore_archive | length > 0
+  become: true
+  become_user: "{{ workstation_user }}"
+  vars:
+    restore_marker: "/home/{{ workstation_user }}/.restored-{{ restore_archive | basename }}"
+  block:
+    - name: Backup archive must exist
+      ansible.builtin.stat:
+        path: "{{ restore_archive }}"
+      register: restore_archive_stat
+
+    - name: Stop if the archive is missing
+      ansible.builtin.assert:
+        that: restore_archive_stat.stat.exists
+        fail_msg: "{{ restore_archive }} not found (is its disk mounted?)"
+
+    - name: Check whether it was already restored
+      ansible.builtin.stat:
+        path: "{{ restore_marker }}"
+      register: restore_done
+
+    - name: Folder for files to pick from by hand
+      ansible.builtin.file:
+        path: "{{ restore_aside_dir }}"
+        state: directory
+        mode: "0700"
+      when: restore_aside_members | length > 0
+
+    - name: Unpack into the home folder (existing files are kept)
+      ansible.builtin.command:
+        argv: "{{ ['tar', '-xf', restore_archive, '--skip-old-files', '-C', '/home/' ~ workstation_user] + restore_members }}"
+      async: 3600
+      poll: 15
+      when: not restore_done.stat.exists and restore_members | length > 0
+      changed_when: true
+
+    - name: Unpack the set-aside members
+      ansible.builtin.command:
+        argv: "{{ ['tar', '-xf', restore_archive, '--skip-old-files', '-C', restore_aside_dir] + restore_aside_members }}"
+      async: 3600
+      poll: 15
+      when: not restore_done.stat.exists and restore_aside_members | length > 0
+      changed_when: true
+
+    - name: Record that the restore is done
+      ansible.builtin.copy:
+        dest: "{{ restore_marker }}"
+        content: "Restored from {{ restore_archive }} by Ansible (role restore). Delete this file to restore again.\n"
+        mode: "0644"
+      when: not restore_done.stat.exists and not ansible_check_mode

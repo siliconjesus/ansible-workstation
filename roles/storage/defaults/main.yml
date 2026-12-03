@@ -1,0 +1,6 @@
+---
+# Extra disks to mount at boot. Each item: path, src (UUID=... or LABEL=...), fstype, opts.
+# nofail + a short device timeout keep boot going if a disk is unplugged.
+storage_mounts: []
+#  - {path: /mnt/games, src: "UUID=xxxx", fstype: ext4, opts: "defaults,nofail,x-systemd.device-timeout=10s"}
+#  - {path: /mnt/storage, src: "UUID=xxxx", fstype: ntfs3, opts: "uid=1000,gid=1000,umask=022,nofail,x-systemd.device-timeout=10s"}

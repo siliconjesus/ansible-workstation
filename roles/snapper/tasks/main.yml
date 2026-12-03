@@ -1,15 +1,14 @@
 ---
 # Snapshots stand in for Bazzite's rollback. Fedora installs on btrfs by default.
-# TODO: snapshot automatically around dnf transactions (dnf5 "actions" plugin);
-# until then, take one by hand before big updates: sudo snapper -c root create -d "before update"
+# Every dnf transaction gets a pre/post snapshot pair of / (dnf5 "actions" plugin).
 - name: Root filesystem must be btrfs
   ansible.builtin.assert:
     that: (ansible_mounts | selectattr('mount', 'equalto', '/') | first).fstype == 'btrfs'
     fail_msg: "/ is not btrfs; snapper needs btrfs"
 
-- name: Install snapper
+- name: Install snapper and the dnf5 actions plugin
   ansible.builtin.dnf5:
-    name: snapper
+    name: [snapper, libdnf5-plugin-actions]
     state: present
 
 - name: Create snapper configs
@@ -35,3 +34,10 @@
   loop:
     - snapper-timeline.timer
     - snapper-cleanup.timer
+
+- name: Snapshot / before and after every dnf transaction
+  ansible.builtin.copy:
+    dest: /etc/dnf/libdnf5-plugins/actions.d/snapper.actions
+    src: snapper.actions
+    mode: "0644"
+  when: snapper_dnf_snapshots | bool

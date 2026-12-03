@@ -29,6 +29,7 @@
 
   roles:
     - {role: base, tags: [base]}
+    - {role: storage, tags: [storage]}
     - {role: repos, tags: [repos]}
     - {role: nvidia, tags: [nvidia], when: nvidia_enabled | bool}
     - {role: snapper, tags: [snapper]}
@@ -36,5 +37,6 @@
     - {role: apps, tags: [apps]}
     - {role: gaming, tags: [gaming]}
     - {role: lmstudio, tags: [lmstudio]}
+    - {role: restore, tags: [restore]}
     - {role: dotfiles, tags: [dotfiles]}
     - {role: containers, tags: [containers], when: containers_enabled | bool}

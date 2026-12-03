@@ -15,7 +15,7 @@ network_eee_off_interfaces: []    # e.g. [enp5s0]
 network_kernel_args: []             # e.g. [pcie_aspm=off]
 
 # LM Studio
-lmstudio_appimage_url: ""         # paste the current Linux AppImage URL from lmstudio.ai/download
+lmstudio_appimage_url: https://installers.lmstudio.ai/linux/x64/0.4.29-2/LM-Studio-0.4.29-2-x64.AppImage  # newer: lmstudio.ai/download
 lmstudio_server_lan: false
 lmstudio_lan_cidr: 192.168.1.0/24
 

@@ -1,0 +1,13 @@
+---
+# Copy to inventory/host_vars/<host>.yml (gitignored) for per-machine settings.
+nvidia_allow_reboot: true
+
+# Extra disks (find UUIDs with lsblk -f)
+storage_mounts:
+  - {path: /mnt/games, src: "UUID=0000-example", fstype: ext4,
+     opts: "defaults,nofail,x-systemd.device-timeout=10s"}
+
+# Home folder backup from the old install (tar made with paths relative to ~)
+restore_archive: /mnt/games/old-home-backup/home.tar
+restore_members: [Documents, Pictures, .lmstudio]
+restore_aside_members: [.config]

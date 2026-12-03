@@ -19,7 +19,8 @@ cp inventory/hosts.example.yml inventory/hosts.yml
 ```
 
 Then put the machine's IP and user in `inventory/hosts.yml` (gitignored) and review
-`inventory/group_vars/ai_gaming.yml`.
+`inventory/group_vars/ai_gaming.yml`. Per-machine settings (disks, backup to restore) go in
+`inventory/host_vars/<host>.yml`, also gitignored; see `inventory/host_vars.example.yml`.
 
 ```bash
 ansible-playbook site.yml -K --check --diff
@@ -39,13 +40,15 @@ Real run. `-K` asks for your sudo password. Run one part with `--tags nvidia`, `
 | Role | What it does |
 |---|---|
 | `base` | hostname (`base_hostname`), dnf keeps 3 kernels, full update, htop/btop/nvtop and other tools, timezone, SSH key, key-only SSH |
-| `repos` | RPM Fusion (free + nonfree), VS Code and Google Chrome repos, Flathub |
+| `storage` | Mounts extra disks at fixed paths via fstab (`storage_mounts`, with `nofail`) |
+| `repos` | RPM Fusion (free + nonfree), VS Code and Google Chrome repos, unfiltered Flathub |
 | `nvidia` | RPM Fusion `akmod-nvidia` built with the **open** kernel modules (required for RTX 50-series), checks the module, optional reboot, lists GPUs with `nvidia-smi` |
-| `snapper` | btrfs snapshots of `/` and `/home` with timeline cleanup (replaces Bazzite's rollback) |
+| `snapper` | btrfs snapshots of `/` and `/home` with timeline cleanup, plus a pre/post snapshot of `/` around every dnf transaction (replaces Bazzite's rollback) |
 | `network` | Intel NIC drop workarounds, off by default: EEE off per interface, extra kernel args such as `pcie_aspm=off` |
-| `apps` | VS Code, Chrome, Discord (Flathub); lists wanted apps that don't have an install source yet |
+| `apps` | VS Code and Chrome (repos), Discord, Spotify, StreamController and other Flathub apps; lists wanted apps that don't have an install source yet |
 | `gaming` | Steam, gamescope, MangoHud, gamemode |
 | `lmstudio` | LM Studio AppImage + menu entry; firewall rule opening the server port to the LAN only when `lmstudio_server_lan: true` |
+| `restore` | Once only: unpacks chosen folders from an old home-folder tarball into `~` without overwriting, and others (like `.config`) into `~/restored-from-backup` to pick from |
 | `dotfiles` | Clones [rcfiles](https://github.com/siliconjesus/rcfiles) and links `.bashrc` / `.vimrc` (old files saved as `*.pre-ansible`) |
 | `containers` | Optional: podman + NVIDIA Container Toolkit with CDI, for CUDA tools outside LM Studio |
 
@@ -58,9 +61,11 @@ Real run. `-K` asks for your sudo password. Run one part with `--tags nvidia`, `
 - **LM Studio:** launch it once, update the CUDA runtime (My Models → Runtime), then run
   `~/.lmstudio/bin/lms bootstrap` to get the `lms` CLI.
 - **Monitors** go on the RTX 5060; games then render on it.
+- **Steam:** re-add the libraries on the extra disks (Settings → Storage).
+- **Browser profiles** restored from a Flatpak install sit in `~/.var/app/`; the repo versions of
+  Chrome and VS Code don't read them, so sign in to sync or copy the profile across.
 
 ## Not done yet
 
-- Snapshots around every dnf transaction (dnf5 actions plugin); take one by hand before big updates for now.
 - Gemini Desktop, Claude Desktop, TMOG: no install source chosen (see `roles/apps/defaults/main.yml`).
-- Testing in a Fedora VM (with `nvidia_enabled: false`), and a kickstart file for a hands-off install.
+- A kickstart file for a hands-off install.
