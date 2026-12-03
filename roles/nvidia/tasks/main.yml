@@ -1,0 +1,57 @@
+---
+# RPM Fusion builds the driver with akmods. RTX 50-series needs the open kernel
+# modules; they also support the RTX 3060 Ti. Secure Boot: enroll the akmods key
+# once at the console (see README), or the module won't load.
+- name: Find the newest installed kernel (the one the next boot uses)
+  ansible.builtin.shell: set -o pipefail; rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' | sort -V | tail -1
+  register: nvidia_newest_kernel
+  changed_when: false
+  check_mode: false
+
+- name: Build the open kernel modules
+  ansible.builtin.copy:
+    dest: /etc/rpm/macros.nvidia-kmod
+    content: "%_with_kmod_nvidia_open 1\n"
+    mode: "0644"
+  when: nvidia_open_kmod | bool
+  notify: Rebuild nvidia kmod
+
+- name: Install NVIDIA driver packages
+  ansible.builtin.dnf5:
+    name: "{{ nvidia_packages }}"
+    state: present
+  notify: Rebuild nvidia kmod
+
+- name: Run pending rebuilds now
+  ansible.builtin.meta: flush_handlers
+
+- name: Check the built module
+  ansible.builtin.command: modinfo -k {{ nvidia_newest_kernel.stdout }} -F license nvidia
+  register: nvidia_license
+  changed_when: false
+  failed_when: false
+
+- name: Module must exist (and be the open one when requested)
+  ansible.builtin.assert:
+    that:
+      - nvidia_license.rc == 0
+      - not (nvidia_open_kmod | bool) or 'MIT' in nvidia_license.stdout
+    fail_msg: "nvidia module missing or not the open variant (license: {{ nvidia_license.stdout | default('none') }})"
+  when: not ansible_check_mode
+
+- name: Reboot into the new driver
+  ansible.builtin.reboot:
+    reboot_timeout: 900
+  when:
+    - nvidia_allow_reboot | bool
+    - nvidia_kmod_rebuilt | default(false)
+
+- name: Both GPUs visible
+  ansible.builtin.command: nvidia-smi -L
+  register: nvidia_gpus
+  changed_when: false
+  failed_when: false
+
+- name: Show GPUs
+  ansible.builtin.debug:
+    msg: "{{ nvidia_gpus.stdout_lines | default(['nvidia-smi not ready yet (reboot needed?)']) }}"

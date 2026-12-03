@@ -1,0 +1,27 @@
+---
+- name: Mount points
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ storage_mounts }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Mount the extra disks now and at boot
+  ansible.posix.mount:
+    path: "{{ item.path }}"
+    src: "{{ item.src }}"
+    fstype: "{{ item.fstype }}"
+    opts: "{{ item.opts }}"
+    state: mounted
+  loop: "{{ storage_mounts }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Subvolumes for data kept out of snapshots
+  ansible.builtin.include_tasks: subvolume.yml
+  loop: "{{ storage_subvolumes }}"
+  loop_control:
+    loop_var: storage_subvol
+    label: "{{ storage_subvol.path }}"

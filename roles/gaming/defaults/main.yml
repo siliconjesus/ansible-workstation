@@ -1,0 +1,22 @@
+---
+gaming_packages:
+  - steam          # RPM Fusion nonfree
+  - gamescope
+  - mangohud
+  - gamemode
+
+# gamemode hooks (~/.config/gamemode.ini). Games and local models share the GPU's
+# VRAM, so free it when a game starts.
+gaming_power_profile: performance
+gaming_idle_power_profile: balanced
+# Run when a game starts. Unloads LM Studio's models only if LM Studio is running,
+# so starting a game never launches it.
+gaming_start_commands:
+  - >-
+    pgrep -fi 'lm-studio|llmster' >/dev/null &&
+    /home/{{ workstation_user }}/.lmstudio/bin/lms unload --all || true
+# Run when the game ends.
+gaming_end_commands: []
+# User services to stop during games and start again after (the ollama role's
+# service is added automatically when ollama_enabled is true).
+gaming_stop_user_units: []

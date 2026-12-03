@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+# Regenerate the NVIDIA CDI spec; replace it only if it changed.
+# Prints "updated" or "unchanged".
+set -euo pipefail
+spec={{ containers_cdi_spec }}
+tmp=$(mktemp --suffix=.yaml)
+trap 'rm -f "$tmp"' EXIT
+nvidia-ctk cdi generate --output="$tmp" >/dev/null 2>&1
+if [[ -f "$spec" ]] && cmp -s "$tmp" "$spec"; then
+  echo unchanged
+else
+  install -m 0644 "$tmp" "$spec"
+  restorecon "$spec" 2>/dev/null || true
+  echo updated
+fi

@@ -1,0 +1,11 @@
+# Managed by Ansible (ansible-workstation, role snapper).
+# Pre/post snapper snapshots of / around every dnf transaction (libdnf5 actions plugin).
+
+# Snapshot description: the dnf command line
+pre_transaction::::/usr/bin/sh -c echo\ "tmp.cmd=$(ps\ -o\ command\ --no-headers\ -p\ '${pid}')"
+
+# Pre snapshot; remember its number
+pre_transaction::::/usr/bin/sh -c echo\ "tmp.snapper_pre_number=$(snapper\ -c\ root\ create\ -t\ pre\ -p\ -c\ number\ -d\ '${tmp.cmd}')"
+
+# Post snapshot paired with the pre one, then clear the variables
+post_transaction::::/usr/bin/sh -c [\ -n\ "${tmp.snapper_pre_number}"\ ]\ &&\ snapper\ -c\ root\ create\ -t\ post\ --pre-number\ "${tmp.snapper_pre_number}"\ -c\ number\ -d\ "${tmp.cmd}"\ ;\ echo\ tmp.snapper_pre_number\ ;\ echo\ tmp.cmd

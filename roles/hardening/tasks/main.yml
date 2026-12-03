@@ -1,0 +1,82 @@
+---
+- name: Install firewalld
+  ansible.builtin.dnf5:
+    name: [firewalld, python3-firewall]
+    state: present
+
+- name: Start firewalld
+  ansible.builtin.systemd_service:
+    name: firewalld
+    enabled: true
+    state: started
+
+- name: Close the open high port ranges
+  ansible.posix.firewalld:
+    zone: "{{ hardening_firewall_zone }}"
+    port: "{{ item }}"
+    state: disabled
+    permanent: true
+    immediate: true
+  loop: "{{ hardening_firewall_remove_ports }}"
+
+- name: Allow the services this machine needs
+  ansible.posix.firewalld:
+    zone: "{{ hardening_firewall_zone }}"
+    service: "{{ item }}"
+    state: enabled
+    permanent: true
+    immediate: true
+  loop: "{{ hardening_firewall_services }}"
+
+- name: Network discovery of Windows/Samba machines
+  ansible.posix.firewalld:
+    zone: "{{ hardening_firewall_zone }}"
+    service: ws-discovery-client
+    state: "{{ 'enabled' if hardening_ws_discovery | bool else 'disabled' }}"
+    permanent: true
+    immediate: true
+
+- name: Open ports exposed on purpose
+  ansible.posix.firewalld:
+    zone: "{{ hardening_firewall_zone }}"
+    port: "{{ item }}"
+    state: enabled
+    permanent: true
+    immediate: true
+  loop: "{{ hardening_firewall_ports }}"
+
+- name: Turn off LLMNR
+  when: hardening_disable_llmnr | bool
+  block:
+    - name: Folder for resolved drop-ins
+      ansible.builtin.file:
+        path: /etc/systemd/resolved.conf.d
+        state: directory
+        mode: "0755"
+
+    - name: No-LLMNR drop-in
+      ansible.builtin.copy:
+        dest: /etc/systemd/resolved.conf.d/10-no-llmnr.conf
+        content: |
+          # Managed by Ansible (ansible-workstation, role hardening)
+          [Resolve]
+          LLMNR=no
+        mode: "0644"
+      notify: Restart systemd-resolved
+
+- name: Read the list of services
+  ansible.builtin.service_facts:
+
+- name: Disable unneeded services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+  loop: "{{ hardening_disabled_services }}"
+  when: item in ansible_facts.services
+
+- name: Weekly SSD TRIM
+  ansible.builtin.systemd_service:
+    name: fstrim.timer
+    enabled: true
+    state: started

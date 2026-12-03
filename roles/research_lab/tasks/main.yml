@@ -1,0 +1,130 @@
+---
+- name: Install virtualization packages
+  ansible.builtin.dnf5:
+    name: "{{ research_lab_packages }}"
+    state: present
+
+- name: Start the libvirt daemons on demand
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - virtqemud.socket
+    - virtnetworkd.socket
+    - virtstoraged.socket
+
+- name: Let the user manage VMs without a password prompt
+  ansible.builtin.user:
+    name: "{{ workstation_user }}"
+    groups: libvirt
+    append: true
+  when: research_lab_user_in_libvirt_group | bool
+
+# VM disk images: a subvolume (outside snapshots) with copy-on-write off, since
+# CoW fragments busy disk images badly on btrfs.
+- name: Images folder
+  ansible.builtin.file:
+    path: "{{ research_lab_images_dir }}"
+    state: directory
+    mode: "0711"
+
+- name: Is the images folder a subvolume?
+  ansible.builtin.command: btrfs subvolume show {{ research_lab_images_dir }}
+  register: research_lab_images_subvol
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Anything in the images folder?
+  ansible.builtin.find:
+    paths: "{{ research_lab_images_dir }}"
+    file_type: any
+    hidden: true
+  register: research_lab_images_files
+
+- name: Turn the empty images folder into a subvolume
+  ansible.builtin.shell: |
+    set -e
+    rmdir {{ research_lab_images_dir }}
+    btrfs subvolume create {{ research_lab_images_dir }}
+    chmod 0711 {{ research_lab_images_dir }}
+    restorecon -R {{ research_lab_images_dir }}
+  when:
+    - research_lab_images_subvol.rc != 0
+    - research_lab_images_files.matched == 0
+  changed_when: true
+
+- name: Note an images folder that already has disks
+  ansible.builtin.debug:
+    msg: >-
+      {{ research_lab_images_dir }} already holds files, so it stays a plain folder;
+      the no-CoW flag below only applies to new files.
+  when:
+    - research_lab_images_subvol.rc != 0
+    - research_lab_images_files.matched > 0
+
+- name: Read the images folder's attributes
+  ansible.builtin.command: lsattr -d {{ research_lab_images_dir }}
+  register: research_lab_images_attr
+  changed_when: false
+  check_mode: false
+
+- name: Turn copy-on-write off for new disk images
+  ansible.builtin.command: chattr +C {{ research_lab_images_dir }}
+  when: "'C' not in research_lab_images_attr.stdout.split()[0]"
+  changed_when: true
+
+- name: Define the isolated research network
+  community.libvirt.virt_net:
+    uri: qemu:///system
+    command: define
+    name: "{{ research_lab_network_name }}"
+    xml: "{{ lookup('ansible.builtin.template', 'isolated-net.xml.j2') }}"
+
+- name: Start the isolated research network
+  community.libvirt.virt_net:
+    uri: qemu:///system
+    name: "{{ research_lab_network_name }}"
+    state: active
+  when: not ansible_check_mode
+
+- name: Start it at boot
+  community.libvirt.virt_net:
+    uri: qemu:///system
+    name: "{{ research_lab_network_name }}"
+    autostart: true
+  when: not ansible_check_mode
+
+- name: Noexec sample storage
+  vars:
+    research_lab_root: "{{ ansible_mounts | selectattr('mount', 'equalto', '/') | first }}"
+    research_lab_root_subvol: "{{ research_lab_root.options | regex_search('subvol=/?([^,]+)', '\\1') | first }}"
+  block:
+    - name: Is the samples folder a subvolume?
+      ansible.builtin.command: btrfs subvolume show {{ research_lab_samples_dir }}
+      register: research_lab_samples_subvol
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Create the samples subvolume
+      ansible.builtin.command: btrfs subvolume create {{ research_lab_samples_dir }}
+      when: research_lab_samples_subvol.rc != 0
+      changed_when: true
+
+    - name: Mount it noexec,nosuid,nodev
+      ansible.posix.mount:
+        path: "{{ research_lab_samples_dir }}"
+        src: "UUID={{ research_lab_root.uuid }}"
+        fstype: btrfs
+        opts: "subvol={{ research_lab_root_subvol }}{{ research_lab_samples_dir }},noexec,nosuid,nodev,compress=zstd:1"
+        state: mounted
+
+    - name: Samples folder owner
+      ansible.builtin.file:
+        path: "{{ research_lab_samples_dir }}"
+        state: directory
+        owner: "{{ workstation_user }}"
+        group: "{{ workstation_user }}"
+        mode: "0750"

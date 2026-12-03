@@ -1,0 +1,10 @@
+---
+# Restore a home-directory tarball made on the old system (paths relative to ~).
+# Empty = skip. Runs once: a marker file in ~ records that it was done.
+restore_archive: ""
+# Archive members to put back in ~. Existing files are never overwritten.
+restore_members: []
+# Members to unpack into restore_aside_dir instead of ~, to pick from by hand
+# (for example .config from a different desktop).
+restore_aside_members: []
+restore_aside_dir: "/home/{{ workstation_user }}/restored-from-backup"

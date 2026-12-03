@@ -1,0 +1,13 @@
+---
+# Optional (ollama_enabled): Ollama as a rootless podman container (quadlet) under
+# workstation_user, with GPU access from the containers role. It listens on
+# localhost only. LM Studio (lmstudio role) is the main local-model app; this is
+# for tools that expect the Ollama API.
+ollama_image: docker.io/ollama/ollama:latest
+ollama_models_dir: "/home/{{ workstation_user }}/models/ollama"
+ollama_bind: 127.0.0.1           # keep on localhost
+ollama_port: 11434
+ollama_keep_alive: 5m            # unload models (free VRAM) 5 minutes after the last request
+ollama_autostart: true
+ollama_selinux_label_disable: false   # fallback if SELinux blocks GPU access
+ollama_env: {}                   # extra OLLAMA_* settings, e.g. {OLLAMA_FLASH_ATTENTION: "1"}

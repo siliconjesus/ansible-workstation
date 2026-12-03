@@ -1,0 +1,7 @@
+---
+dotfiles_repo: https://github.com/siliconjesus/rcfiles.git
+dotfiles_dest: "/home/{{ workstation_user }}/src/rcfiles"
+# repo file -> home file. Existing files are backed up by the link task's `force`.
+dotfiles_links:
+  _bashrc: .bashrc
+  _vimrc: .vimrc

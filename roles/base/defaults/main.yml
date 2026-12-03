@@ -1,0 +1,40 @@
+---
+base_packages:
+  - git
+  - vim-enhanced
+  - tmux
+  - htop
+  - btop
+  - nvtop
+  - fastfetch
+  - ethtool
+  - pciutils
+  - lm_sensors
+  - fuse-libs        # AppImages (LM Studio)
+  - flatpak
+  - openssh-server
+  - python3-libdnf5
+  # development and admin tools
+  - uv               # Python envs/tools (ML projects)
+  - jq
+  - ripgrep
+  - fd-find
+  - podman
+  - toolbox
+  - distrobox
+  - smartmontools
+  - gh               # GitHub CLI
+base_installonly_limit: 3
+# Static hostname to set (short name, no domain). Empty = leave it alone.
+base_hostname: ""
+# Public key(s) to authorize for workstation_user; default is this Mac's key.
+base_ssh_pubkeys:
+  - "{{ lookup('file', lookup('env', 'HOME') ~ '/.ssh/id_rsa.pub') }}"
+base_ssh_password_auth: false
+
+# Time sync (chrony). Sources from DHCP (/run/chrony-dhcp) are still used as well.
+# These replace any server/pool lines in /etc/chrony.conf.
+base_ntp_servers: []                    # e.g. [192.168.1.1]
+base_ntp_pools: [2.fedora.pool.ntp.org]
+# Keep the hardware clock in UTC (only set local time for a Windows dual-boot).
+base_rtc_utc: true

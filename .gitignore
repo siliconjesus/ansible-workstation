@@ -1,0 +1,6 @@
+# Real hosts and their settings stay local (this repo is public)
+inventory/hosts.yml
+inventory/host_vars/
+collections/
+*.retry
+.vault-pass

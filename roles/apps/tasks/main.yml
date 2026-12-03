@@ -1,0 +1,17 @@
+---
+- name: Install desktop apps from repos
+  ansible.builtin.dnf5:
+    name: "{{ apps_dnf_packages }}"
+    state: present
+
+- name: Install Flatpak apps
+  community.general.flatpak:
+    name: "{{ apps_flatpaks }}"
+    remote: flathub
+    method: system
+    state: present
+
+- name: Apps still waiting for an install source
+  ansible.builtin.debug:
+    msg: "{{ apps_pending | map(attribute='name') | zip(apps_pending | map(attribute='note')) | map('join', ': ') | list }}"
+  when: apps_pending | length > 0

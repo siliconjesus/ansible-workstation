@@ -1,0 +1,25 @@
+---
+# Fedora Workstation's zone opens every port from 1025 up; close those ranges and
+# allow named services instead. Anything exposed on purpose (like the LM Studio
+# server, see the lmstudio role) gets its own rule.
+hardening_firewall_zone: FedoraWorkstation
+hardening_firewall_remove_ports:
+  - 1025-65535/tcp
+  - 1025-65535/udp
+hardening_firewall_services:
+  - ssh
+  - mdns
+  - dhcpv6-client
+  - samba-client
+# Let GNOME Files find Windows/Samba machines (wsdd answers come back on random
+# high ports, which the closed range would otherwise block).
+hardening_ws_discovery: false
+hardening_firewall_ports: []      # e.g. ["27040/tcp"] for something exposed on purpose
+
+# LLMNR is spoofable; mDNS already covers local name lookup.
+hardening_disable_llmnr: true
+
+# Services to stop and disable if they exist.
+hardening_disabled_services:
+  - ModemManager.service    # no cellular modem
+  - stratisd.service        # no Stratis pools

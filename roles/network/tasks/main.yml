@@ -1,0 +1,43 @@
+---
+# Workarounds for the Intel 2.5GbE drop bug on ASUS boards. Both lists are empty by
+# default; fill them in group_vars only if drops come back on Fedora.
+- name: Unit that turns Energy-Efficient Ethernet off on an interface at boot
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/eee-off@.service
+    content: |
+      # Managed by Ansible (role network)
+      [Unit]
+      Description=Turn off Energy-Efficient Ethernet on %i (Intel NIC drop workaround)
+      BindsTo=sys-subsystem-net-devices-%i.device
+      After=sys-subsystem-net-devices-%i.device
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/sbin/ethtool --set-eee %i eee off
+      RemainAfterExit=yes
+
+      [Install]
+      WantedBy=multi-user.target
+    mode: "0644"
+  when: network_eee_off_interfaces | length > 0
+
+- name: Enable EEE-off for the listed interfaces
+  ansible.builtin.systemd_service:
+    name: "eee-off@{{ item }}.service"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop: "{{ network_eee_off_interfaces }}"
+
+- name: Read current kernel arguments
+  ansible.builtin.command: grubby --info=DEFAULT
+  register: network_grubby
+  changed_when: false
+  check_mode: false
+  when: network_kernel_args | length > 0
+
+- name: Add kernel arguments (take effect after a reboot)
+  ansible.builtin.command: grubby --update-kernel=ALL --args={{ item }}
+  loop: "{{ network_kernel_args }}"
+  when: item not in network_grubby.stdout
+  changed_when: true

@@ -1,0 +1,4 @@
+---
+- name: Zram needs a reboot
+  ansible.builtin.debug:
+    msg: The new zram settings take effect at the next reboot.

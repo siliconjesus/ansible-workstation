@@ -1,0 +1,7 @@
+---
+# Paste the current Linux AppImage URL from lmstudio.ai/download. Empty = skip the install.
+lmstudio_appimage_url: ""
+lmstudio_dir: "/home/{{ workstation_user }}/Applications"
+lmstudio_server_lan: false
+lmstudio_port: 1234
+lmstudio_lan_cidr: 192.168.1.0/24

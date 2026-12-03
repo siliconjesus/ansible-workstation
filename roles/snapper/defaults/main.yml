@@ -1,0 +1,13 @@
+---
+snapper_configs:
+  - {name: root, path: /}
+  - {name: home, path: /home}
+snapper_limits:
+  NUMBER_LIMIT: "10"
+  TIMELINE_LIMIT_HOURLY: "6"
+  TIMELINE_LIMIT_DAILY: "7"
+  TIMELINE_LIMIT_WEEKLY: "2"
+  TIMELINE_LIMIT_MONTHLY: "1"
+  TIMELINE_LIMIT_YEARLY: "0"
+# Pre/post snapshot of / around each dnf transaction
+snapper_dnf_snapshots: true

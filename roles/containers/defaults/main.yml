@@ -1,0 +1,6 @@
+---
+containers_cdi_spec: /etc/cdi/nvidia.yaml
+# Let containers open device nodes (the GPUs) under SELinux.
+containers_selinux_use_devices: true
+# Image for the "can a rootless container see the GPU?" check (tag: verify).
+containers_verify_image: registry.access.redhat.com/ubi9/ubi-minimal:latest

@@ -1,0 +1,38 @@
+---
+# Desktop apps. Steam is in the gaming role, LM Studio in the lmstudio role,
+# the NVIDIA driver in the nvidia role, and htop/btop/nvtop in the base role.
+# Firefox comes with Fedora Workstation.
+
+# From Fedora or the third-party repos set up by the repos role
+apps_dnf_packages:
+  - code                    # VS Code (Microsoft repo)
+  - google-chrome-stable    # Chrome (Google repo)
+
+# From Flathub (the apps that were installed on the old Bazzite system)
+apps_flatpaks:
+  - com.discordapp.Discord
+  - com.spotify.Client
+  - com.core447.StreamController      # Stream Deck
+  - com.jeffser.Alpaca                # local AI chat
+  - com.github.Matoking.protontricks
+  - com.vysp3r.ProtonPlus
+  - com.github.tchx84.Flatseal
+  - io.github.flattool.Warehouse
+  - it.mijorus.gearlever              # AppImage manager
+  - com.ranfdev.DistroShelf
+  - org.fedoraproject.MediaWriter
+  - org.kde.filelight
+  - org.kde.gwenview
+  - org.kde.haruna
+  - org.kde.kcalc
+  - org.kde.okular
+
+# Wanted, but no install source chosen yet. Listed here so they aren't forgotten;
+# the role only prints them. Move each one into a list above once its source is settled.
+apps_pending:
+  - name: Gemini Desktop
+    note: no official Google build for Linux confirmed; check before using a third-party wrapper
+  - name: Claude Desktop
+    note: check claude.ai/download for an official Linux build before using a community package
+  - name: TMOG
+    note: "TMOG Task Manager; has a macOS build, check for a Linux one"

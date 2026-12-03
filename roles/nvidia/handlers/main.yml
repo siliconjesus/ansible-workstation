@@ -1,0 +1,9 @@
+---
+- name: Rebuild nvidia kmod
+  ansible.builtin.command: akmods --force --kernels {{ nvidia_newest_kernel.stdout }}
+  changed_when: true
+  notify: Mark nvidia rebuilt
+
+- name: Mark nvidia rebuilt
+  ansible.builtin.set_fact:
+    nvidia_kmod_rebuilt: true

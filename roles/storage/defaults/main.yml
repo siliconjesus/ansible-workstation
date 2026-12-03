@@ -1,0 +1,18 @@
+---
+# Extra disks to mount at boot. Each item: path, src (UUID=... or LABEL=...), fstype, opts.
+# nofail + a short device timeout keep boot going if a disk is unplugged.
+storage_mounts: []
+#  - {path: /mnt/games, src: "UUID=xxxx", fstype: ext4, opts: "defaults,nofail,x-systemd.device-timeout=10s"}
+#  - {path: /mnt/storage, src: "UUID=xxxx", fstype: ntfs3, opts: "uid=1000,gid=1000,umask=022,nofail,x-systemd.device-timeout=10s"}
+
+# Folders to make into their own btrfs subvolumes. Snapper doesn't snapshot nested
+# subvolumes, so large, replaceable data (AI models, caches) stays out of /home
+# snapshots and deleting it frees space right away.
+# Each item: path, plus optional owner (default workstation_user) and mode.
+# A folder that already exists is left alone unless `migrate: true`: then its
+# contents are reflink-copied into a new subvolume (instant, no extra space on the
+# same btrfs) and the old folder is kept as <path>.pre-subvolume for you to delete.
+# Quit the app that uses the folder before migrating it.
+storage_subvolumes: []
+#  - {path: "/home/{{ workstation_user }}/models"}
+#  - {path: "/home/{{ workstation_user }}/.lmstudio/models", migrate: true}

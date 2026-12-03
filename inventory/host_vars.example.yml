@@ -1,0 +1,27 @@
+---
+# Copy to inventory/host_vars/<host>.yml (gitignored) for per-machine settings.
+nvidia_allow_reboot: true
+
+# Extra time sources (pools come from base_ntp_pools)
+base_ntp_servers: [192.0.2.1]
+
+# Extra disks (find UUIDs with lsblk -f)
+storage_mounts:
+  - {path: /mnt/games, src: "UUID=0000-example", fstype: ext4,
+     opts: "defaults,nofail,x-systemd.device-timeout=10s"}
+
+# Home folder backup from the old install (tar made with paths relative to ~)
+restore_archive: /mnt/games/old-home-backup/home.tar
+restore_members: [Documents, Pictures, .lmstudio]
+restore_aside_members: [.config]
+
+# Move existing model folders into subvolumes so snapshots stop holding old models.
+# (Overrides the group_vars list; quit LM Studio first.)
+storage_subvolumes:
+  - {path: "/home/youruser/models"}
+  - {path: "/home/youruser/.lmstudio/models", migrate: true}
+
+# Optional extras
+containers_enabled: true
+ollama_enabled: true
+research_lab_enabled: true
