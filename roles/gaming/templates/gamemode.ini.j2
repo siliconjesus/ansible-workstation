@@ -1,0 +1,25 @@
+; {{ ansible_managed }}
+{% set units = gaming_stop_user_units + (['ollama.service'] if ollama_enabled | default(false) | bool else []) %}
+[general]
+renice=10
+softrealtime=auto
+inhibit_screensaver=1
+
+[custom]
+; Game starts: free VRAM, then switch to the performance power profile.
+{% for cmd in gaming_start_commands %}
+start={{ cmd }}
+{% endfor %}
+{% for unit in units %}
+start=systemctl --user stop {{ unit }}
+{% endfor %}
+start=powerprofilesctl set {{ gaming_power_profile }}
+; Game ends: back to the normal profile and restart what was stopped.
+end=powerprofilesctl set {{ gaming_idle_power_profile }}
+{% for unit in units %}
+end=systemctl --user start {{ unit }}
+{% endfor %}
+{% for cmd in gaming_end_commands %}
+end={{ cmd }}
+{% endfor %}
+script_timeout=15

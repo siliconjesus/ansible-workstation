@@ -1,0 +1,28 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Ollama local LLM server (localhost only)
+After=network-online.target
+
+[Container]
+Image={{ ollama_image }}
+ContainerName=ollama
+AddDevice=nvidia.com/gpu=all
+PublishPort={{ ollama_bind }}:{{ ollama_port }}:11434
+Volume={{ ollama_models_dir }}:/root/.ollama:Z
+Environment=OLLAMA_KEEP_ALIVE={{ ollama_keep_alive }}
+{% for k, v in ollama_env.items() %}
+Environment={{ k }}={{ v }}
+{% endfor %}
+{% if ollama_selinux_label_disable | bool %}
+SecurityLabelDisable=true
+{% endif %}
+AutoUpdate=registry
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=900
+{% if ollama_autostart | bool %}
+
+[Install]
+WantedBy=default.target
+{% endif %}

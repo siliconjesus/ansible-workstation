@@ -1,0 +1,9 @@
+---
+zram_size: "min(ram, 8192)"
+zram_compression: zstd
+# Swap to zram early and skip readahead: zram swap is cheap, disk swap isn't.
+zram_sysctl:
+  vm.swappiness: 180
+  vm.watermark_boost_factor: 0
+  vm.watermark_scale_factor: 125
+  vm.page-cluster: 0

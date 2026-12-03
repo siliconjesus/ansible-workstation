@@ -1,0 +1,5 @@
+<network>
+  <name>{{ research_lab_network_name }}</name>
+  <!-- No <forward> and no <ip>: VM-to-VM only; the host has no address here. -->
+  <bridge name='{{ research_lab_network_bridge }}' stp='on' delay='0'/>
+</network>

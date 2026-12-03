@@ -1,0 +1,24 @@
+---
+# Optional (research_lab_enabled): KVM/libvirt for security research. Untrusted
+# samples and tools run in VMs, not on the host.
+research_lab_packages:
+  - libvirt-daemon-kvm
+  - libvirt-daemon-config-network
+  - virt-install
+  - virt-manager
+  - virt-viewer
+  - python3-libvirt
+  - python3-lxml
+  - guestfs-tools
+
+research_lab_images_dir: /var/lib/libvirt/images
+research_lab_user_in_libvirt_group: true
+
+# A libvirt network with no forwarding and no host address: VMs reach only each
+# other. Put a gateway/sinkhole VM (INetSim, REMnux...) on it for DHCP, DNS and
+# fake services. Tool VMs that need the internet use libvirt's "default" NAT network.
+research_lab_network_name: research-isolated
+research_lab_network_bridge: virbr-iso0
+
+# Sample storage: its own subvolume (outside snapshots), mounted noexec,nosuid,nodev.
+research_lab_samples_dir: /srv/samples

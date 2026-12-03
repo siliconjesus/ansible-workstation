@@ -33,6 +33,9 @@
     - {role: repos, tags: [repos]}
     - {role: nvidia, tags: [nvidia], when: nvidia_enabled | bool}
     - {role: snapper, tags: [snapper]}
+    - {role: hardening, tags: [hardening]}
+    - {role: zram, tags: [zram]}
+    - {role: updates, tags: [updates]}
     - {role: network, tags: [network]}
     - {role: apps, tags: [apps]}
     - {role: gaming, tags: [gaming]}
@@ -40,3 +43,5 @@
     - {role: restore, tags: [restore]}
     - {role: dotfiles, tags: [dotfiles]}
     - {role: containers, tags: [containers], when: containers_enabled | bool}
+    - {role: ollama, tags: [ollama], when: containers_enabled | bool and ollama_enabled | bool}
+    - {role: research_lab, tags: [research], when: research_lab_enabled | bool}

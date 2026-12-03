@@ -1,0 +1,24 @@
+---
+- name: Install zram-generator
+  ansible.builtin.dnf5:
+    name: zram-generator
+    state: present
+
+- name: Configure zram swap
+  ansible.builtin.copy:
+    dest: /etc/systemd/zram-generator.conf
+    content: |
+      # Managed by Ansible (ansible-workstation, role zram)
+      [zram0]
+      zram-size = {{ zram_size }}
+      compression-algorithm = {{ zram_compression }}
+    mode: "0644"
+  notify: Zram needs a reboot
+
+- name: Tune the kernel for zram swap
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/99-zram.conf
+    reload: true
+  loop: "{{ zram_sysctl | dict2items }}"

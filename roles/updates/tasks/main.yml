@@ -1,0 +1,30 @@
+---
+- name: Install dnf5-automatic
+  ansible.builtin.dnf5:
+    name: dnf5-plugin-automatic
+    state: present
+  when: updates_automatic | bool
+
+- name: Configure dnf5-automatic
+  community.general.ini_file:
+    path: /etc/dnf/automatic.conf
+    section: "{{ item.section }}"
+    option: "{{ item.option }}"
+    value: "{{ item.value }}"
+    mode: "0644"
+  loop:
+    - {section: commands, option: upgrade_type, value: "{{ updates_upgrade_type }}"}
+    - {section: commands, option: download_updates, value: "yes"}
+    - {section: commands, option: apply_updates, value: "{{ 'yes' if updates_apply | bool else 'no' }}"}
+    - {section: commands, option: reboot, value: "{{ updates_reboot }}"}
+    - {section: emitters, option: emit_via, value: motd}
+  loop_control:
+    label: "{{ item.section }}.{{ item.option }}"
+  when: updates_automatic | bool
+
+- name: Timer for automatic updates
+  ansible.builtin.systemd_service:
+    name: dnf5-automatic.timer
+    enabled: "{{ updates_automatic | bool }}"
+    state: "{{ 'started' if updates_automatic | bool else 'stopped' }}"
+  failed_when: false   # the unit doesn't exist when the package was never installed

@@ -1,0 +1,60 @@
+---
+- name: Look up the user's uid
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ workstation_user }}"
+
+- name: Rootless Ollama for workstation_user
+  become: true
+  become_user: "{{ workstation_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[workstation_user][1] }}"
+  vars:
+    ollama_home: "/home/{{ workstation_user }}"
+  block:
+    - name: Folders for the quadlet, the CLI wrapper and the models
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ ollama_home }}/.config/containers/systemd"
+        - "{{ ollama_home }}/.local/bin"
+        - "{{ ollama_models_dir }}"
+
+    - name: Ollama quadlet
+      ansible.builtin.template:
+        src: ollama.container.j2
+        dest: "{{ ollama_home }}/.config/containers/systemd/ollama.container"
+        mode: "0644"
+      register: ollama_quadlet
+
+    - name: Ollama CLI wrapper (runs the CLI inside the container)
+      ansible.builtin.copy:
+        dest: "{{ ollama_home }}/.local/bin/ollama"
+        content: |
+          #!/usr/bin/env bash
+          # Managed by Ansible (ansible-workstation, role ollama)
+          t=(); [[ -t 0 && -t 1 ]] && t=(-t)
+          exec podman exec -i "${t[@]}" ollama ollama "$@"
+        mode: "0755"
+
+    - name: Reload the user's systemd  # noqa: no-handler (must happen before the start below)
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+        scope: user
+      when: ollama_quadlet is changed
+
+    - name: Start Ollama (the first start pulls the image)
+      ansible.builtin.systemd_service:
+        name: ollama.service
+        scope: user
+        state: "{{ 'restarted' if ollama_quadlet is changed else 'started' }}"
+      when: ollama_autostart | bool and not ansible_check_mode
+
+    - name: Keep the image updated
+      ansible.builtin.systemd_service:
+        name: podman-auto-update.timer
+        scope: user
+        enabled: true
+        state: started

@@ -9,3 +9,19 @@
     name: "{{ workstation_user }}"
     groups: gamemode
     append: true
+
+- name: Config folder
+  ansible.builtin.file:
+    path: "/home/{{ workstation_user }}/.config"
+    state: directory
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_user }}"
+    mode: "0700"
+
+- name: Gamemode hooks (free VRAM, performance power profile)
+  ansible.builtin.template:
+    src: gamemode.ini.j2
+    dest: "/home/{{ workstation_user }}/.config/gamemode.ini"
+    owner: "{{ workstation_user }}"
+    group: "{{ workstation_user }}"
+    mode: "0644"

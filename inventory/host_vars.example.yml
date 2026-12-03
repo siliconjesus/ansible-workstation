@@ -11,3 +11,14 @@ storage_mounts:
 restore_archive: /mnt/games/old-home-backup/home.tar
 restore_members: [Documents, Pictures, .lmstudio]
 restore_aside_members: [.config]
+
+# Move existing model folders into subvolumes so snapshots stop holding old models.
+# (Overrides the group_vars list; quit LM Studio first.)
+storage_subvolumes:
+  - {path: "/home/youruser/models"}
+  - {path: "/home/youruser/.lmstudio/models", migrate: true}
+
+# Optional extras
+containers_enabled: true
+ollama_enabled: true
+research_lab_enabled: true

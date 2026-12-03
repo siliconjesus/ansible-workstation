@@ -40,17 +40,22 @@ Real run. `-K` asks for your sudo password. Run one part with `--tags nvidia`, `
 | Role | What it does |
 |---|---|
 | `base` | hostname (`base_hostname`), dnf keeps 3 kernels, full update, htop/btop/nvtop and other tools, timezone, SSH key, key-only SSH |
-| `storage` | Mounts extra disks at fixed paths via fstab (`storage_mounts`, with `nofail`) |
+| `storage` | Mounts extra disks at fixed paths via fstab (`storage_mounts`, with `nofail`); makes model folders their own btrfs subvolumes (`storage_subvolumes`) so snapshots don't keep deleted models |
 | `repos` | RPM Fusion (free + nonfree), VS Code and Google Chrome repos, unfiltered Flathub |
 | `nvidia` | RPM Fusion `akmod-nvidia` built with the **open** kernel modules (required for RTX 50-series), checks the module, optional reboot, lists GPUs with `nvidia-smi` |
 | `snapper` | btrfs snapshots of `/` and `/home` with timeline cleanup, plus a pre/post snapshot of `/` around every dnf transaction (replaces Bazzite's rollback) |
 | `network` | Intel NIC drop workarounds, off by default: EEE off per interface, extra kernel args such as `pcie_aspm=off` |
 | `apps` | VS Code and Chrome (repos), Discord, Spotify, StreamController and other Flathub apps; lists wanted apps that don't have an install source yet |
-| `gaming` | Steam, gamescope, MangoHud, gamemode |
+| `hardening` | Closes Fedora Workstation's open 1025–65535 port ranges (only named services stay open), turns off LLMNR, disables ModemManager/stratisd, weekly SSD TRIM |
+| `zram` | zstd-compressed zram swap and swap tuning for it (takes effect after a reboot) |
+| `updates` | dnf5-automatic: security updates installed unattended, never reboots |
+| `gaming` | Steam, gamescope, MangoHud, gamemode; `~/.config/gamemode.ini` frees VRAM when a game starts (unloads LM Studio models, stops Ollama) and switches to the performance power profile |
 | `lmstudio` | LM Studio AppImage + menu entry; firewall rule opening the server port to the LAN only when `lmstudio_server_lan: true` |
 | `restore` | Once only: unpacks chosen folders from an old home-folder tarball into `~` without overwriting, and others (like `.config`) into `~/restored-from-backup` to pick from |
 | `dotfiles` | Clones [rcfiles](https://github.com/siliconjesus/rcfiles) and links `.bashrc` / `.vimrc` (old files saved as `*.pre-ansible`) |
-| `containers` | Optional: podman + NVIDIA Container Toolkit with CDI, for CUDA tools outside LM Studio |
+| `containers` | Optional (`containers_enabled`): podman + NVIDIA Container Toolkit with CDI, for CUDA tools outside LM Studio. The CDI spec is regenerated at boot and after driver updates; `--tags verify` checks that a rootless container sees the GPUs |
+| `ollama` | Optional (`ollama_enabled`, needs `containers_enabled`): Ollama as a rootless podman quadlet on **localhost:11434**, models in `~/models/ollama`, `~/.local/bin/ollama` wrapper for the CLI |
+| `research_lab` | Optional (`research_lab_enabled`): KVM/libvirt, a `research-isolated` network (VM-to-VM only, no host address), no-CoW subvolume for VM disks, `/srv/samples` as a subvolume mounted `noexec,nosuid,nodev` |
 
 ## Manual steps (need someone at the machine)
 
@@ -65,7 +70,25 @@ Real run. `-K` asks for your sudo password. Run one part with `--tags nvidia`, `
 - **Browser profiles** restored from a Flatpak install sit in `~/.var/app/`; the repo versions of
   Chrome and VS Code don't read them, so sign in to sync or copy the profile across.
 
+## Running it on the machine itself
+
+To run without a control machine, use a local connection in `inventory/hosts.yml`:
+
+```yaml
+all:
+  children:
+    ai_gaming:
+      hosts:
+        mybox:
+          ansible_connection: local
+          ansible_user: youruser
+```
+
+and set `base_ssh_pubkeys` in host_vars (the default reads the control machine's `~/.ssh/id_rsa.pub`).
+
 ## Not done yet
+
+- Backups off the system disk (restic or borg); snapshots live on the same disk.
 
 - Gemini Desktop, Claude Desktop, TMOG: no install source chosen (see `roles/apps/defaults/main.yml`).
 - A kickstart file for a hands-off install.

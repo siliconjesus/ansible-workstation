@@ -1,0 +1,61 @@
+---
+- name: Check {{ storage_subvol.path }}
+  ansible.builtin.stat:
+    path: "{{ storage_subvol.path }}"
+  register: storage_subvol_stat
+
+- name: Check for an existing subvolume at {{ storage_subvol.path }}
+  ansible.builtin.command: btrfs subvolume show {{ storage_subvol.path | quote }}
+  register: storage_subvol_show
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: storage_subvol_stat.stat.exists
+
+- name: Create subvolume {{ storage_subvol.path }}
+  ansible.builtin.command: btrfs subvolume create {{ storage_subvol.path | quote }}
+  args:
+    creates: "{{ storage_subvol.path }}"
+  when: not storage_subvol_stat.stat.exists
+
+- name: Move existing contents into a new subvolume at {{ storage_subvol.path }}
+  ansible.builtin.shell: |
+    set -euo pipefail
+    p={{ storage_subvol.path | quote }}
+    btrfs subvolume create "$p.new-subvol"
+    cp -a --reflink=always "$p/." "$p.new-subvol/"
+    mv "$p" "$p.pre-subvolume"
+    mv "$p.new-subvol" "$p"
+  args:
+    executable: /bin/bash
+  when:
+    - storage_subvol_stat.stat.exists
+    - storage_subvol_show.rc != 0
+    - storage_subvol.migrate | default(false) | bool
+  register: storage_subvol_migrated
+  changed_when: true
+
+- name: Old copy to delete after migrating {{ storage_subvol.path }}
+  ansible.builtin.debug:
+    msg: >-
+      Moved into a subvolume. Check that the app still works, then delete
+      {{ storage_subvol.path }}.pre-subvolume to free the space held by snapshots.
+  when: storage_subvol_migrated is not skipped
+
+- name: Note folders that are not subvolumes yet
+  ansible.builtin.debug:
+    msg: >-
+      {{ storage_subvol.path }} exists and is not a subvolume, so it was left alone.
+      Set migrate: true for it to move it into one.
+  when:
+    - storage_subvol_stat.stat.exists
+    - storage_subvol_show.rc != 0
+    - not (storage_subvol.migrate | default(false) | bool)
+
+- name: Owner and mode of {{ storage_subvol.path }}
+  ansible.builtin.file:
+    path: "{{ storage_subvol.path }}"
+    state: directory
+    owner: "{{ storage_subvol.owner | default(workstation_user) }}"
+    group: "{{ storage_subvol.owner | default(workstation_user) }}"
+    mode: "{{ storage_subvol.mode | default('0755') }}"

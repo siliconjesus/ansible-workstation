@@ -1,0 +1,6 @@
+---
+# Unattended updates with dnf5-automatic (the base role also updates on every run).
+updates_automatic: true
+updates_upgrade_type: security   # security | default
+updates_apply: true              # false = download only
+updates_reboot: never            # never | when-changed | when-needed

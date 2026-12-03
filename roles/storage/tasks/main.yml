@@ -18,3 +18,10 @@
   loop: "{{ storage_mounts }}"
   loop_control:
     label: "{{ item.path }}"
+
+- name: Subvolumes for data kept out of snapshots
+  ansible.builtin.include_tasks: subvolume.yml
+  loop: "{{ storage_subvolumes }}"
+  loop_control:
+    loop_var: storage_subvol
+    label: "{{ storage_subvol.path }}"

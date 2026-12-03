@@ -1,6 +1,6 @@
 ---
 # Optional (containers_enabled): podman with GPU access through NVIDIA's CDI specs,
-# for CUDA tools that run outside LM Studio.
+# for CUDA tools that run outside LM Studio (and the ollama role).
 - name: NVIDIA container toolkit repo
   ansible.builtin.get_url:
     url: https://nvidia.github.io/libnvidia-container/stable/rpm/nvidia-container-toolkit.repo
@@ -9,10 +9,95 @@
 
 - name: Install podman and the toolkit
   ansible.builtin.dnf5:
-    name: [podman, nvidia-container-toolkit]
+    name: [podman, nvidia-container-toolkit, libdnf5-plugin-actions]
     state: present
 
-- name: Generate the CDI spec for the GPUs
-  ansible.builtin.command: nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
-  args:
-    creates: /etc/cdi/nvidia.yaml
+- name: Folder for CDI specs
+  ansible.builtin.file:
+    path: /etc/cdi
+    state: directory
+    mode: "0755"
+
+# The spec names driver-versioned libraries, so it goes stale after every driver
+# update. Regenerate it at boot and after NVIDIA package transactions.
+- name: CDI refresh script
+  ansible.builtin.template:
+    src: nvidia-cdi-refresh.sh.j2
+    dest: /usr/local/sbin/nvidia-cdi-refresh
+    mode: "0755"
+
+- name: Unit that refreshes the CDI spec at boot
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/nvidia-cdi-refresh.service
+    content: |
+      # Managed by Ansible (ansible-workstation, role containers)
+      [Unit]
+      Description=Regenerate the NVIDIA CDI spec for podman GPU access
+      After=systemd-modules-load.service
+      ConditionPathExists=/usr/bin/nvidia-ctk
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/nvidia-cdi-refresh
+
+      [Install]
+      WantedBy=multi-user.target
+    mode: "0644"
+  register: containers_cdi_unit
+
+- name: Enable the CDI refresh unit
+  ansible.builtin.systemd_service:
+    name: nvidia-cdi-refresh.service
+    enabled: true
+    daemon_reload: "{{ containers_cdi_unit is changed }}"
+
+- name: Refresh the CDI spec after NVIDIA package updates
+  ansible.builtin.copy:
+    dest: /etc/dnf/libdnf5-plugins/actions.d/nvidia-cdi.actions
+    content: |
+      # Managed by Ansible (ansible-workstation, role containers).
+      # Fails harmlessly until the reboot if the loaded kernel module is older; the boot unit catches up.
+      post_transaction:xorg-x11-drv-nvidia*:in::/usr/local/sbin/nvidia-cdi-refresh
+      post_transaction:nvidia-container-toolkit*:in::/usr/local/sbin/nvidia-cdi-refresh
+    mode: "0644"
+
+- name: Generate the CDI spec now
+  ansible.builtin.command: /usr/local/sbin/nvidia-cdi-refresh
+  register: containers_cdi
+  changed_when: "'updated' in containers_cdi.stdout"
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: Let containers use the GPU device nodes under SELinux
+  ansible.posix.seboolean:
+    name: container_use_devices
+    state: "{{ containers_selinux_use_devices | bool }}"
+    persistent: true
+
+- name: Check GPU access from a rootless container
+  tags: [verify]
+  block:
+    - name: Look up the user's uid
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ workstation_user }}"
+
+    - name: Run nvidia-smi in a rootless container
+      ansible.builtin.command: >-
+        podman run --rm --device nvidia.com/gpu=all
+        {{ containers_verify_image }} nvidia-smi -L
+      become: true
+      become_user: "{{ workstation_user }}"
+      environment:
+        XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[workstation_user][1] }}"
+      register: containers_gpu_test
+      changed_when: false
+      failed_when: false
+      when: not ansible_check_mode
+
+    - name: GPU container check result
+      ansible.builtin.debug:
+        msg: >-
+          {{ 'GPUs visible in containers: ' ~ (containers_gpu_test.stdout_lines | join('; '))
+             if containers_gpu_test.rc | default(1) == 0 else
+             'GPU container check FAILED: ' ~ (containers_gpu_test.stderr | default('skipped') | trim) }}
