@@ -50,3 +50,61 @@
     name: sshd
     enabled: true
     state: started
+
+- name: Time sync
+  tags: [time]
+  when: (base_ntp_servers + base_ntp_pools) | length > 0
+  block:
+    - name: Folder for chrony source files
+      ansible.builtin.file:
+        path: /etc/chrony.d
+        state: directory
+        mode: "0755"
+
+    - name: Time sources
+      ansible.builtin.copy:
+        dest: /etc/chrony.d/ansible.sources
+        content: |
+          # Managed by Ansible (ansible-workstation, role base)
+          {% for s in base_ntp_servers %}
+          server {{ s }} iburst
+          {% endfor %}
+          {% for p in base_ntp_pools %}
+          pool {{ p }} iburst
+          {% endfor %}
+        mode: "0644"
+      notify: Restart chronyd
+
+    - name: Read the sources folder
+      ansible.builtin.lineinfile:
+        path: /etc/chrony.conf
+        line: sourcedir /etc/chrony.d
+        insertafter: '^sourcedir '
+      notify: Restart chronyd
+
+    - name: Comment out sources set directly in chrony.conf
+      ansible.builtin.replace:
+        path: /etc/chrony.conf
+        regexp: '^((?:server|pool)\s.*)$'
+        replace: '# \1    # replaced by /etc/chrony.d/ansible.sources (Ansible)'
+      notify: Restart chronyd
+
+    - name: Start chronyd
+      ansible.builtin.systemd_service:
+        name: chronyd
+        enabled: true
+        state: started
+
+- name: Hardware clock time zone
+  tags: [time]
+  block:
+    - name: Read the hardware clock mode
+      ansible.builtin.command: timedatectl show -p LocalRTC --value
+      register: base_local_rtc
+      changed_when: false
+      check_mode: false
+
+    - name: Keep the hardware clock in UTC
+      ansible.builtin.command: timedatectl set-local-rtc {{ '0' if base_rtc_utc | bool else '1' }}
+      when: (base_local_rtc.stdout == 'yes') == (base_rtc_utc | bool)
+      changed_when: true

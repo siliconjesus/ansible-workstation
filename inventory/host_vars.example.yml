@@ -2,6 +2,9 @@
 # Copy to inventory/host_vars/<host>.yml (gitignored) for per-machine settings.
 nvidia_allow_reboot: true
 
+# Extra time sources (pools come from base_ntp_pools)
+base_ntp_servers: [192.0.2.1]
+
 # Extra disks (find UUIDs with lsblk -f)
 storage_mounts:
   - {path: /mnt/games, src: "UUID=0000-example", fstype: ext4,

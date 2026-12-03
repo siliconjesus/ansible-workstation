@@ -39,7 +39,7 @@ Real run. `-K` asks for your sudo password. Run one part with `--tags nvidia`, `
 
 | Role | What it does |
 |---|---|
-| `base` | hostname (`base_hostname`), dnf keeps 3 kernels, full update, htop/btop/nvtop and other tools, timezone, SSH key, key-only SSH |
+| `base` | hostname (`base_hostname`), dnf keeps 3 kernels, full update, htop/btop/nvtop, gh and other tools, timezone, time sources (`base_ntp_servers`/`base_ntp_pools`, `--tags time`) with the hardware clock in UTC, SSH key, key-only SSH |
 | `storage` | Mounts extra disks at fixed paths via fstab (`storage_mounts`, with `nofail`); makes model folders their own btrfs subvolumes (`storage_subvolumes`) so snapshots don't keep deleted models |
 | `repos` | RPM Fusion (free + nonfree), VS Code and Google Chrome repos, unfiltered Flathub |
 | `nvidia` | RPM Fusion `akmod-nvidia` built with the **open** kernel modules (required for RTX 50-series), checks the module, optional reboot, lists GPUs with `nvidia-smi` |
@@ -88,7 +88,6 @@ and set `base_ssh_pubkeys` in host_vars (the default reads the control machine's
 
 ## Not done yet
 
-- Backups off the system disk (restic or borg); snapshots live on the same disk.
 
 - Gemini Desktop, Claude Desktop, TMOG: no install source chosen (see `roles/apps/defaults/main.yml`).
 - A kickstart file for a hands-off install.

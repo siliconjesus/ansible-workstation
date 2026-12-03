@@ -28,6 +28,14 @@
     immediate: true
   loop: "{{ hardening_firewall_services }}"
 
+- name: Network discovery of Windows/Samba machines
+  ansible.posix.firewalld:
+    zone: "{{ hardening_firewall_zone }}"
+    service: ws-discovery-client
+    state: "{{ 'enabled' if hardening_ws_discovery | bool else 'disabled' }}"
+    permanent: true
+    immediate: true
+
 - name: Open ports exposed on purpose
   ansible.posix.firewalld:
     zone: "{{ hardening_firewall_zone }}"

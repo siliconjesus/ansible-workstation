@@ -11,6 +11,9 @@ hardening_firewall_services:
   - mdns
   - dhcpv6-client
   - samba-client
+# Let GNOME Files find Windows/Samba machines (wsdd answers come back on random
+# high ports, which the closed range would otherwise block).
+hardening_ws_discovery: false
 hardening_firewall_ports: []      # e.g. ["27040/tcp"] for something exposed on purpose
 
 # LLMNR is spoofable; mDNS already covers local name lookup.
