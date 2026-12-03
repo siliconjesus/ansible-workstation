@@ -1,6 +1,6 @@
 ---
 dotfiles_repo: https://github.com/siliconjesus/rcfiles.git
-dotfiles_dest: "/home/{{ workstation_user }}/src/rcfiles"
+dotfiles_dest: "/home/{{ workstation_user }}/development/repos/rcfiles"
 # repo file -> home file. Existing real files are moved to <file>.pre-ansible
 # before they're replaced with links.
 dotfiles_links:
