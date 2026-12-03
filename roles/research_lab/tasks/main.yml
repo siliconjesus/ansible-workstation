@@ -143,7 +143,7 @@
         daemon_reload: true
       when: research_lab_samples_fstab is changed
 
-    - name: Mount it from fstab
+    - name: Mount it from fstab  # noqa: command-instead-of-module (the mount module is what fails here, see above)
       ansible.builtin.command: mount {{ research_lab_samples_dir }}
       when: research_lab_samples_findmnt.rc != 0 or research_lab_samples_fstab is changed
       changed_when: true
