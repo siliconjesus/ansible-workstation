@@ -8,6 +8,14 @@
   become: true
   become_user: "{{ workstation_user }}"
 
+- name: Create the user bin directory (_bashrc adds it to PATH)
+  ansible.builtin.file:
+    path: "/home/{{ workstation_user }}/.local/bin"
+    state: directory
+    mode: "0755"
+  become: true
+  become_user: "{{ workstation_user }}"
+
 - name: Back up existing dotfiles that aren't links yet
   ansible.builtin.command: mv {{ item.value }} {{ item.value }}.pre-ansible
   args:
