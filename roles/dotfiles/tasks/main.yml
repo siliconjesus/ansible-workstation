@@ -16,13 +16,32 @@
   become: true
   become_user: "{{ workstation_user }}"
 
+- name: Check which dotfiles already exist
+  ansible.builtin.stat:
+    path: "/home/{{ workstation_user }}/{{ item.value }}"
+  loop: "{{ dotfiles_links | dict2items }}"
+  register: dotfiles_existing
+
 - name: Back up existing dotfiles that aren't links yet
-  ansible.builtin.command: mv {{ item.value }} {{ item.value }}.pre-ansible
+  ansible.builtin.command: mv {{ item.item.value }} {{ item.item.value }}.pre-ansible
   args:
     chdir: "/home/{{ workstation_user }}"
-    removes: "/home/{{ workstation_user }}/{{ item.value }}"
-    creates: "/home/{{ workstation_user }}/{{ item.value }}.pre-ansible"
-  loop: "{{ dotfiles_links | dict2items }}"
+    creates: "/home/{{ workstation_user }}/{{ item.item.value }}.pre-ansible"
+  loop: "{{ dotfiles_existing.results }}"
+  loop_control:
+    label: "{{ item.item.value }}"
+  when: item.stat.exists and not item.stat.islnk
+  become: true
+  become_user: "{{ workstation_user }}"
+
+- name: Create parent directories for nested dotfiles
+  ansible.builtin.file:
+    path: "/home/{{ workstation_user }}/{{ item | dirname }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ dotfiles_links.values() | map('dirname') | select | unique }}"
+  loop_control:
+    label: "{{ item }}"
   become: true
   become_user: "{{ workstation_user }}"
 
