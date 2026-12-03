@@ -8,3 +8,8 @@ dotfiles_links:
   _vimrc: .vimrc
   _inputrc: .inputrc
   _gitconfig: .config/git/config
+  _claude/statusline.sh: .claude/statusline.sh
+# repo file -> home file, copied instead of linked. Claude Code rewrites its own
+# settings.json (e.g. from /config), which could replace a link with a file.
+dotfiles_copies:
+  _claude/settings.json: .claude/settings.json

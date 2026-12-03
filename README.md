@@ -52,7 +52,7 @@ Real run. `-K` asks for your sudo password. Run one part with `--tags nvidia`, `
 | `gaming` | Steam, gamescope, MangoHud, gamemode; `~/.config/gamemode.ini` frees VRAM when a game starts (unloads LM Studio models, stops Ollama) and switches to the performance power profile |
 | `lmstudio` | LM Studio AppImage + menu entry; firewall rule opening the server port to the LAN only when `lmstudio_server_lan: true` |
 | `restore` | Once only: unpacks chosen folders from an old home-folder tarball into `~` without overwriting, and others (like `.config`) into `~/restored-from-backup` to pick from |
-| `dotfiles` | Clones [rcfiles](https://github.com/siliconjesus/rcfiles) and links `.bashrc` / `.vimrc` (old files saved as `*.pre-ansible`) |
+| `dotfiles` | Clones [rcfiles](https://github.com/siliconjesus/rcfiles) and links `.bashrc`, `.vimrc`, `.inputrc`, git config and the Claude Code status line script (old files saved as `*.pre-ansible`); copies Claude Code's `settings.json` (old one kept as a timestamped backup) |
 | `containers` | Optional (`containers_enabled`): podman + NVIDIA Container Toolkit with CDI, for CUDA tools outside LM Studio. The CDI spec is regenerated at boot and after driver updates; `--tags verify` checks that a rootless container sees the GPUs |
 | `ollama` | Optional (`ollama_enabled`, needs `containers_enabled`): Ollama as a rootless podman quadlet on **localhost:11434**, models in `~/models/ollama`, `~/.local/bin/ollama` wrapper for the CLI |
 | `research_lab` | Optional (`research_lab_enabled`): KVM/libvirt, a `research-isolated` network (VM-to-VM only, no host address), no-CoW subvolume for VM disks, `/srv/samples` as a subvolume mounted `noexec,nosuid,nodev` |

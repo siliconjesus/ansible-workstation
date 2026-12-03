@@ -39,7 +39,7 @@
     path: "/home/{{ workstation_user }}/{{ item | dirname }}"
     state: directory
     mode: "0755"
-  loop: "{{ dotfiles_links.values() | map('dirname') | select | unique }}"
+  loop: "{{ (dotfiles_links.values() | list + dotfiles_copies.values() | list) | map('dirname') | select | unique }}"
   loop_control:
     label: "{{ item }}"
   become: true
@@ -51,5 +51,16 @@
     dest: "/home/{{ workstation_user }}/{{ item.value }}"
     state: link
   loop: "{{ dotfiles_links | dict2items }}"
+  become: true
+  become_user: "{{ workstation_user }}"
+
+- name: Copy dotfiles that programs rewrite themselves
+  ansible.builtin.copy:
+    src: "{{ dotfiles_dest }}/{{ item.key }}"
+    dest: "/home/{{ workstation_user }}/{{ item.value }}"
+    remote_src: true
+    mode: "0644"
+    backup: true
+  loop: "{{ dotfiles_copies | dict2items }}"
   become: true
   become_user: "{{ workstation_user }}"
