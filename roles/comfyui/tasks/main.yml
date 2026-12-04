@@ -1,7 +1,9 @@
 ---
-- name: Install git and uv
+# Fedora's uv won't download Pythons (/etc/uv/uv.toml), so use Fedora's packaged
+# one; -devel gives Triton the headers it needs to compile kernels.
+- name: Install git, uv and Python {{ comfyui_python }}
   ansible.builtin.dnf5:
-    name: [git, uv]
+    name: [git, uv, "python{{ comfyui_python }}", "python{{ comfyui_python }}-devel"]
     state: present
 
 - name: Look up the user's uid

@@ -8,7 +8,7 @@ comfyui_data_dir: "/home/{{ workstation_user }}/ComfyUI-Shared"
 comfyui_repo: https://github.com/Comfy-Org/ComfyUI.git
 comfyui_version: master          # branch or tag; a tag such as v0.x.y pins it
 comfyui_update: false            # true pulls comfyui_version on each run
-# ComfyUI recommends Python 3.12-3.14 (Fedora ships 3.15); uv fetches this version.
+# ComfyUI recommends Python 3.12-3.14 (Fedora ships 3.15); installed from Fedora's python3.x package.
 comfyui_python: "3.13"
 # ComfyUI requires cu130 or newer on NVIDIA; covers the RTX 3060 Ti and the RTX 5060.
 comfyui_torch_index: https://download.pytorch.org/whl/cu130
