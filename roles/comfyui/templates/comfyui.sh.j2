@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+# Runs ComfyUI in the foreground. The service (systemctl --user start comfyui) uses this too.
+cd {{ comfyui_dir | quote }} || exit 1
+exec ./venv/bin/python main.py \
+  --base-directory {{ comfyui_data_dir | quote }} \
+  --listen {{ '0.0.0.0' if comfyui_lan | bool else '127.0.0.1' }} \
+  --port {{ comfyui_port }} \
+{% if comfyui_manager | bool %}
+  --enable-manager \
+{% endif %}
+{% if comfyui_cuda_device | string | length > 0 %}
+  --cuda-device {{ comfyui_cuda_device }} \
+{% endif %}
+{% for arg in comfyui_extra_args %}
+  {{ arg | quote }} \
+{% endfor %}
+  "$@"

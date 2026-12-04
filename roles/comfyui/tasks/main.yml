@@ -1,0 +1,111 @@
+---
+- name: Install git and uv
+  ansible.builtin.dnf5:
+    name: [git, uv]
+    state: present
+
+- name: Look up the user's uid
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ workstation_user }}"
+
+- name: ComfyUI for workstation_user
+  become: true
+  become_user: "{{ workstation_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[workstation_user][1] }}"
+  vars:
+    comfyui_home: "/home/{{ workstation_user }}"
+    comfyui_uv_pip: "uv pip install --python {{ comfyui_dir }}/venv/bin/python"
+  block:
+    - name: Folders for data, the launcher, the service and the menu entry
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ comfyui_data_dir }}"
+        - "{{ comfyui_data_dir }}/custom_nodes"
+        - "{{ comfyui_home }}/.local/bin"
+        - "{{ comfyui_home }}/.config/systemd/user"
+        - "{{ comfyui_home }}/.local/share/applications"
+
+    - name: Clone ComfyUI
+      ansible.builtin.git:
+        repo: "{{ comfyui_repo }}"
+        dest: "{{ comfyui_dir }}"
+        version: "{{ comfyui_version }}"
+        update: "{{ comfyui_update | bool }}"
+
+    - name: Virtualenv with Python {{ comfyui_python }}
+      ansible.builtin.command:
+        cmd: uv venv --python {{ comfyui_python }} {{ comfyui_dir }}/venv
+        creates: "{{ comfyui_dir }}/venv/bin/python"
+
+    - name: PyTorch with CUDA
+      ansible.builtin.command:
+        cmd: "{{ comfyui_uv_pip }} torch torchvision torchaudio --index-url {{ comfyui_torch_index }}"
+      register: comfyui_torch
+      changed_when: "'Installed' in comfyui_torch.stderr or 'Uninstalled' in comfyui_torch.stderr"
+      when: not ansible_check_mode
+
+    - name: ComfyUI's Python requirements
+      ansible.builtin.command:
+        cmd: "{{ comfyui_uv_pip }} -r {{ comfyui_dir }}/requirements.txt"
+      register: comfyui_reqs
+      changed_when: "'Installed' in comfyui_reqs.stderr or 'Uninstalled' in comfyui_reqs.stderr"
+      when: not ansible_check_mode
+
+    - name: ComfyUI-Manager's Python requirements
+      ansible.builtin.command:
+        cmd: "{{ comfyui_uv_pip }} -r {{ comfyui_dir }}/manager_requirements.txt"
+      register: comfyui_manager_reqs
+      changed_when: "'Installed' in comfyui_manager_reqs.stderr or 'Uninstalled' in comfyui_manager_reqs.stderr"
+      when: comfyui_manager | bool and not ansible_check_mode
+
+    - name: Launcher script (~/.local/bin/comfyui)
+      ansible.builtin.template:
+        src: comfyui.sh.j2
+        dest: "{{ comfyui_home }}/.local/bin/comfyui"
+        mode: "0755"
+
+    - name: User service
+      ansible.builtin.template:
+        src: comfyui.service.j2
+        dest: "{{ comfyui_home }}/.config/systemd/user/comfyui.service"
+        mode: "0644"
+      notify: Reload user systemd for ComfyUI
+
+    - name: Menu entry (starts the service, opens the browser)
+      ansible.builtin.copy:
+        dest: "{{ comfyui_home }}/.local/share/applications/comfyui.desktop"
+        content: |
+          [Desktop Entry]
+          Name=ComfyUI
+          Comment=Local image generation (http://127.0.0.1:{{ comfyui_port }})
+          Exec=sh -c 'systemctl --user start comfyui && sleep 5 && xdg-open http://127.0.0.1:{{ comfyui_port }}'
+          Type=Application
+          Categories=Graphics;Development;
+        mode: "0644"
+
+    - name: Start at login
+      ansible.builtin.systemd_service:
+        name: comfyui.service
+        scope: user
+        enabled: "{{ comfyui_autostart | bool }}"
+        daemon_reload: true
+      when: not ansible_check_mode
+
+- name: Open ComfyUI to the LAN only
+  ansible.posix.firewalld:
+    rich_rule: 'rule family="ipv4" source address="{{ comfyui_lan_cidr }}" port port="{{ comfyui_port }}" protocol="tcp" accept'
+    permanent: true
+    immediate: true
+    state: "{{ 'enabled' if comfyui_lan | bool else 'disabled' }}"
+
+- name: Next steps
+  ansible.builtin.debug:
+    msg: >-
+      Start it from the menu (ComfyUI) or with `systemctl --user start comfyui`, then open
+      http://127.0.0.1:{{ comfyui_port }}. Logs: `journalctl --user -u comfyui -f`.
+      Run in the foreground with `~/.local/bin/comfyui`.

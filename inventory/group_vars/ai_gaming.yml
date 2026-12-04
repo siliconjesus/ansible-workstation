@@ -19,6 +19,9 @@ lmstudio_appimage_url: https://installers.lmstudio.ai/linux/x64/0.4.29-2/LM-Stud
 lmstudio_server_lan: false
 lmstudio_lan_cidr: 192.168.1.0/24
 
+# ComfyUI in a uv virtualenv, user service on localhost:8188 (see roles/comfyui/defaults).
+comfyui_enabled: false
+
 # Podman with GPU access (NVIDIA CDI). Needed by the ollama role.
 containers_enabled: false
 

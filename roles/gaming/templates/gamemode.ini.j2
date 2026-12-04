@@ -1,5 +1,7 @@
 ; {{ ansible_managed }}
-{% set units = gaming_stop_user_units + (['ollama.service'] if ollama_enabled | default(false) | bool else []) %}
+{% set units = gaming_stop_user_units
+     + (['ollama.service'] if ollama_enabled | default(false) | bool else [])
+     + (['comfyui.service'] if comfyui_enabled | default(false) | bool and comfyui_autostart | default(false) | bool else []) %}
 [general]
 renice=10
 softrealtime=auto

@@ -24,4 +24,5 @@ storage_subvolumes:
 # Optional extras
 containers_enabled: true
 ollama_enabled: true
+comfyui_enabled: true
 research_lab_enabled: true

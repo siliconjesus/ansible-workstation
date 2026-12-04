@@ -1,0 +1,21 @@
+---
+# Optional (comfyui_enabled): ComfyUI from git in a uv virtualenv, run as a user
+# systemd service on localhost. Models, input, output, custom nodes and settings
+# live in comfyui_data_dir (the old ComfyUI desktop "shared" folder), so the
+# install folder itself can be thrown away and rebuilt.
+comfyui_dir: "/home/{{ workstation_user }}/ComfyUI"
+comfyui_data_dir: "/home/{{ workstation_user }}/ComfyUI-Shared"
+comfyui_repo: https://github.com/Comfy-Org/ComfyUI.git
+comfyui_version: master          # branch or tag; a tag such as v0.x.y pins it
+comfyui_update: false            # true pulls comfyui_version on each run
+# ComfyUI recommends Python 3.12-3.14 (Fedora ships 3.15); uv fetches this version.
+comfyui_python: "3.13"
+# ComfyUI requires cu130 or newer on NVIDIA; covers the RTX 3060 Ti and the RTX 5060.
+comfyui_torch_index: https://download.pytorch.org/whl/cu130
+comfyui_manager: true            # built-in ComfyUI-Manager (manager_requirements.txt + --enable-manager)
+comfyui_port: 8188
+comfyui_lan: false               # true listens on all interfaces, firewall open to the LAN only
+comfyui_lan_cidr: 192.168.1.0/24
+comfyui_cuda_device: ""          # "" = default GPU; e.g. "1" to keep it on the second card
+comfyui_extra_args: []           # e.g. [--lowvram]
+comfyui_autostart: false         # start at login; when true, gamemode stops it during games

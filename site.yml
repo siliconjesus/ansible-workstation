@@ -40,6 +40,7 @@
     - {role: apps, tags: [apps]}
     - {role: gaming, tags: [gaming]}
     - {role: lmstudio, tags: [lmstudio]}
+    - {role: comfyui, tags: [comfyui], when: comfyui_enabled | bool}
     - {role: restore, tags: [restore]}
     - {role: dotfiles, tags: [dotfiles]}
     - {role: containers, tags: [containers], when: containers_enabled | bool}

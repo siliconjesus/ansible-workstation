@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+[Unit]
+Description=ComfyUI ({{ 'LAN' if comfyui_lan | bool else 'localhost' }}:{{ comfyui_port }})
+
+[Service]
+ExecStart=/home/{{ workstation_user }}/.local/bin/comfyui
+Restart=on-failure
+{% if comfyui_autostart | bool %}
+
+[Install]
+WantedBy=default.target
+{% endif %}
