@@ -24,6 +24,7 @@ base_packages:
   - distrobox
   - smartmontools
   - gh               # GitHub CLI
+  - python3-ansible-lint   # ansible-lint (pulls in yamllint)
 base_installonly_limit: 3
 # Static hostname to set (short name, no domain). Empty = leave it alone.
 base_hostname: ""
