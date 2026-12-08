@@ -1,5 +1,5 @@
 ---
-# Settings for the Fedora AI + gaming box (RTX 5060 + RTX 3060 Ti).
+# Settings for the Fedora AI + gaming box (RTX 5060 Ti 16 GB + RTX 3060 Ti 8 GB).
 # Role defaults live in roles/<role>/defaults/main.yml; override them here or in host_vars.
 
 workstation_user: "{{ ansible_user }}"

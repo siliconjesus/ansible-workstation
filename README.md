@@ -1,7 +1,7 @@
 # ansible-workstation
 
 Ansible playbook that turns a fresh Fedora install into my AI + gaming workstation:
-NVIDIA driver for two GPUs (RTX 5060 + RTX 3060 Ti), Steam, LM Studio, desktop apps,
+NVIDIA driver for two GPUs (RTX 5060 Ti 16 GB + RTX 3060 Ti 8 GB), Steam, LM Studio, desktop apps,
 snapshots and my dotfiles. A reinstall is: install Fedora, turn on SSH, run this.
 
 The 2020 Fedora 33 version is kept in [`legacy/`](legacy/) for reference.
@@ -66,7 +66,7 @@ Real run. `-K` asks for your sudo password. Run one part with `--tags nvidia`, `
   enrollment in the blue MOK screen.
 - **LM Studio:** launch it once, update the CUDA runtime (My Models → Runtime), then run
   `~/.lmstudio/bin/lms bootstrap` to get the `lms` CLI.
-- **Monitors** go on the RTX 5060; games then render on it.
+- **Monitors** go on the RTX 5060 Ti; games then render on it.
 - **Steam:** re-add the libraries on the extra disks (Settings → Storage).
 - **Browser profiles** restored from a Flatpak install sit in `~/.var/app/`; the repo versions of
   Chrome and VS Code don't read them, so sign in to sync or copy the profile across.
