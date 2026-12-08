@@ -71,6 +71,12 @@
         dest: "{{ comfyui_home }}/.local/bin/comfyui"
         mode: "0755"
 
+    - name: Image generation CLI (~/.local/bin/comfyui-gen, Z-Image Turbo via the API)
+      ansible.builtin.template:
+        src: comfyui-gen.py.j2
+        dest: "{{ comfyui_home }}/.local/bin/comfyui-gen"
+        mode: "0755"
+
     - name: User service
       ansible.builtin.template:
         src: comfyui.service.j2
@@ -111,3 +117,4 @@
       Start it from the menu (ComfyUI) or with `systemctl --user start comfyui`, then open
       http://127.0.0.1:{{ comfyui_port }}. Logs: `journalctl --user -u comfyui -f`.
       Run in the foreground with `~/.local/bin/comfyui`.
+      Generate from the shell with `comfyui-gen "a prompt"` (needs the Z-Image Turbo models).

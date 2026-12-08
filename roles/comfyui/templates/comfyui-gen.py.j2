@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+# {{ ansible_managed }}
+"""Generate an image with Z-Image Turbo through the local ComfyUI API.
+
+Needs the ComfyUI service running (systemctl --user start comfyui) and these
+files under {{ comfyui_data_dir }}/models:
+  diffusion_models/z_image_turbo_bf16.safetensors
+  text_encoders/qwen_3_4b.safetensors
+  vae/ae.safetensors
+Prints the path of each saved image.
+"""
+import argparse
+import json
+import random
+import sys
+import time
+import urllib.error
+import urllib.request
+
+API = "http://127.0.0.1:{{ comfyui_port }}"
+OUTPUT_DIR = "{{ comfyui_data_dir }}/output"
+
+
+def call(path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(API + path, data, {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.load(resp)
+
+
+def workflow(args, seed):
+    return {
+        "1": {"class_type": "UNETLoader",
+              "inputs": {"unet_name": "z_image_turbo_bf16.safetensors", "weight_dtype": "default"}},
+        "2": {"class_type": "CLIPLoader",
+              "inputs": {"clip_name": "qwen_3_4b.safetensors", "type": "lumina2"}},
+        "3": {"class_type": "VAELoader", "inputs": {"vae_name": "ae.safetensors"}},
+        "4": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3}},
+        "5": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["2", 0], "text": args.prompt}},
+        "6": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["5", 0]}},
+        "7": {"class_type": "EmptySD3LatentImage",
+              "inputs": {"width": args.width, "height": args.height, "batch_size": args.batch}},
+        "8": {"class_type": "KSampler",
+              "inputs": {"model": ["4", 0], "positive": ["5", 0], "negative": ["6", 0],
+                         "latent_image": ["7", 0], "seed": seed, "steps": args.steps, "cfg": 1.0,
+                         "sampler_name": "res_multistep", "scheduler": "simple", "denoise": 1.0}},
+        "9": {"class_type": "VAEDecode", "inputs": {"samples": ["8", 0], "vae": ["3", 0]}},
+        "10": {"class_type": "SaveImage", "inputs": {"images": ["9", 0], "filename_prefix": args.prefix}},
+    }
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("prompt")
+    p.add_argument("-W", "--width", type=int, default=1024)
+    p.add_argument("-H", "--height", type=int, default=1024)
+    p.add_argument("-s", "--steps", type=int, default=8)
+    p.add_argument("-n", "--batch", type=int, default=1, help="images per run")
+    p.add_argument("--seed", type=int, help="default: random")
+    p.add_argument("--prefix", default="zimage", help="output filename prefix")
+    args = p.parse_args()
+    seed = args.seed if args.seed is not None else random.randint(0, 2**32 - 1)
+
+    try:
+        prompt_id = call("/prompt", {"prompt": workflow(args, seed)})["prompt_id"]
+    except urllib.error.HTTPError as e:
+        sys.exit(e.read().decode())
+    except urllib.error.URLError:
+        sys.exit(f"ComfyUI is not answering at {API}; start it with: systemctl --user start comfyui")
+
+    start = time.time()
+    while True:
+        hist = call(f"/history/{prompt_id}")
+        if prompt_id in hist:
+            break
+        time.sleep(1)
+    status = hist[prompt_id]["status"]
+    if status.get("status_str") != "success":
+        sys.exit(json.dumps(status, indent=1))
+    for img in hist[prompt_id]["outputs"]["10"]["images"]:
+        sub = f"{img['subfolder']}/" if img.get("subfolder") else ""
+        print(f"{OUTPUT_DIR}/{sub}{img['filename']}")
+    print(f"seed {seed}, {time.time() - start:.1f}s", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
