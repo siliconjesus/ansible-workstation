@@ -19,3 +19,16 @@ comfyui_lan_cidr: 192.168.1.0/24
 comfyui_cuda_device: ""          # "" = default GPU; e.g. "1" to keep it on the second card
 comfyui_extra_args: []           # e.g. [--lowvram]
 comfyui_autostart: false         # start at login; when true, gamemode stops it during games
+# Models fetched into comfyui_data_dir/models (skipped when already there with the
+# right checksum). The default set is what comfyui-gen uses: Z-Image Turbo, ~20 GB.
+comfyui_download_models: true
+comfyui_models:
+  - url: https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/diffusion_models/z_image_turbo_bf16.safetensors
+    dir: diffusion_models
+    sha256: 2407613050b809ffdff18a4ac99af83ea6b95443ecebdf80e064a79c825574a6
+  - url: https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors
+    dir: text_encoders
+    sha256: 6c671498573ac2f7a5501502ccce8d2b08ea6ca2f661c458e708f36b36edfc5a
+  - url: https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors
+    dir: vae
+    sha256: afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38

@@ -65,6 +65,26 @@
       changed_when: "'Installed' in comfyui_manager_reqs.stderr or 'Uninstalled' in comfyui_manager_reqs.stderr"
       when: comfyui_manager | bool and not ansible_check_mode
 
+    - name: Model folders
+      ansible.builtin.file:
+        path: "{{ comfyui_data_dir }}/models/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ comfyui_models | map(attribute='dir') | unique }}"
+      when: comfyui_download_models | bool
+
+    - name: Download models (checksum-verified; several GB on the first run)
+      ansible.builtin.get_url:
+        url: "{{ item.url }}"
+        dest: "{{ comfyui_data_dir }}/models/{{ item.dir }}/{{ item.url | basename }}"
+        checksum: "sha256:{{ item.sha256 }}"
+        mode: "0644"
+        timeout: 60
+      loop: "{{ comfyui_models }}"
+      loop_control:
+        label: "{{ item.dir }}/{{ item.url | basename }}"
+      when: comfyui_download_models | bool
+
     - name: Launcher script (~/.local/bin/comfyui)
       ansible.builtin.template:
         src: comfyui.sh.j2
@@ -117,4 +137,4 @@
       Start it from the menu (ComfyUI) or with `systemctl --user start comfyui`, then open
       http://127.0.0.1:{{ comfyui_port }}. Logs: `journalctl --user -u comfyui -f`.
       Run in the foreground with `~/.local/bin/comfyui`.
-      Generate from the shell with `comfyui-gen "a prompt"` (needs the Z-Image Turbo models).
+      Generate from the shell with `comfyui-gen "a prompt"`.
