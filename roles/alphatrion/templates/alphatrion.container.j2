@@ -1,0 +1,23 @@
+# {{ ansible_managed }}
+[Unit]
+Description=alphatrion legislation tracker ({{ 'network' if alphatrion_allowed_cidrs else 'localhost' }}:{{ alphatrion_port }})
+After=network-online.target
+
+[Container]
+Image={{ alphatrion_image }}
+ContainerName=alphatrion
+PublishPort={{ '' if alphatrion_allowed_cidrs else '127.0.0.1:' }}{{ alphatrion_port }}:8091
+# The image runs as uid 65532: map this user to it, so the data folder stays the user's.
+UserNS=keep-id:uid=65532,gid=65532
+Volume={{ alphatrion_data_dir }}:/data:Z
+EnvironmentFile={{ alphatrion_env_file }}
+Exec=-data /data serve -listen :8091
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=120
+{% if alphatrion_autostart | bool %}
+
+[Install]
+WantedBy=default.target
+{% endif %}

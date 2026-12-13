@@ -46,3 +46,4 @@
     - {role: containers, tags: [containers], when: containers_enabled | bool}
     - {role: ollama, tags: [ollama], when: containers_enabled | bool and ollama_enabled | bool}
     - {role: research_lab, tags: [research], when: research_lab_enabled | bool}
+    - {role: alphatrion, tags: [alphatrion], when: containers_enabled | bool and alphatrion_enabled | bool}

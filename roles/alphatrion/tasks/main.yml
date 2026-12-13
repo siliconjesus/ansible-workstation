@@ -1,0 +1,112 @@
+---
+- name: Look up the user's uid
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ workstation_user }}"
+
+- name: Check for the alphatrion checkout
+  ansible.builtin.stat:
+    path: "{{ alphatrion_repo_dir }}/Containerfile"
+  register: alphatrion_repo
+
+- name: The alphatrion repo must be cloned first
+  ansible.builtin.assert:
+    that: alphatrion_repo.stat.exists
+    fail_msg: "No {{ alphatrion_repo_dir }}/Containerfile: clone alphatrion there, or set alphatrion_repo_dir."
+    quiet: true
+
+- name: Check for the settings file
+  ansible.builtin.stat:
+    path: "{{ alphatrion_env_file }}"
+  register: alphatrion_env
+
+- name: The settings file must exist (it holds API keys, so Ansible doesn't write it)
+  ansible.builtin.assert:
+    that: alphatrion_env.stat.exists and alphatrion_env.stat.mode in ['0600', '0400']
+    fail_msg: "Create {{ alphatrion_env_file }} (chmod 600) from alphatrion.env.example in the repo."
+    quiet: true
+
+- name: Rootless alphatrion for workstation_user
+  become: true
+  become_user: "{{ workstation_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[workstation_user][1] }}"
+  block:
+    - name: Folders for the quadlet and the data
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0750"
+      loop:
+        - "/home/{{ workstation_user }}/.config/containers/systemd"
+        - "{{ alphatrion_data_dir }}"
+
+    - name: Version of the checkout (for the images' version label)
+      ansible.builtin.command: git -C {{ alphatrion_repo_dir }} describe --always --dirty  # noqa: command-instead-of-module (the git module has no describe)
+      register: alphatrion_version
+      changed_when: false
+      check_mode: false
+
+    - name: Build the images (dashboard, and the analyze image for energon jobs)
+      ansible.builtin.command:
+        cmd: podman build -q -t {{ item.tag }} -f {{ item.file }} --build-arg VERSION={{ alphatrion_version.stdout }} .
+        chdir: "{{ alphatrion_repo_dir }}"
+      loop:
+        - {tag: "{{ alphatrion_image }}", file: Containerfile}
+        - {tag: "{{ alphatrion_analyze_image }}", file: images/analyze/Containerfile}
+      loop_control:
+        label: "{{ item.tag }}"
+      register: alphatrion_built
+      changed_when: false    # the image id is compared below
+      when: alphatrion_build | bool and not ansible_check_mode
+
+    - name: Quadlet
+      ansible.builtin.template:
+        src: alphatrion.container.j2
+        dest: "/home/{{ workstation_user }}/.config/containers/systemd/alphatrion.container"
+        mode: "0644"
+      register: alphatrion_quadlet
+
+    - name: Image id the service runs now
+      ansible.builtin.command: podman inspect --format '{{ "{{" }}.Image{{ "}}" }}' alphatrion
+      register: alphatrion_running
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Reload the user's systemd  # noqa: no-handler (must happen before the start below)
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+        scope: user
+      when: alphatrion_quadlet is changed
+
+    - name: Start alphatrion (restart on a new quadlet or image)
+      ansible.builtin.systemd_service:
+        name: alphatrion.service
+        scope: user
+        state: "{{ 'restarted' if (alphatrion_quadlet is changed or (alphatrion_built.results | default([]) | length > 0
+                and alphatrion_running.stdout | default('') != (alphatrion_built.results[0].stdout | default('')))) else 'started' }}"
+      when: alphatrion_autostart | bool and not ansible_check_mode
+
+- name: Open the dashboard to the allowed networks only
+  ansible.posix.firewalld:
+    rich_rule: 'rule family="ipv4" source address="{{ item }}" port port="{{ alphatrion_port }}" protocol="tcp" accept'
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ alphatrion_allowed_cidrs }}"
+
+- name: Close it to networks no longer allowed
+  ansible.posix.firewalld:
+    rich_rule: 'rule family="ipv4" source address="{{ item }}" port port="{{ alphatrion_port }}" protocol="tcp" accept'
+    permanent: true
+    immediate: true
+    state: disabled
+  loop: "{{ alphatrion_revoked_cidrs }}"
+
+- name: Next steps
+  ansible.builtin.debug:
+    msg: >-
+      alphatrion: http://{{ ansible_facts.fqdn | default(inventory_hostname) }}:{{ alphatrion_port }}
+      (logs: journalctl --user -u alphatrion -f). Analysis runs when {{ alphatrion_env_file }} sets
+      ALPHATRION_ENERGON_URL and ALPHATRION_ENERGON_TOKEN.

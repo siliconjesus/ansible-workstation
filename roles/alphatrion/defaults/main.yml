@@ -1,0 +1,19 @@
+---
+# Optional (alphatrion_enabled): the alphatrion legislation tracker as a rootless
+# podman quadlet (user service), built from its git checkout. The dashboard
+# listens on alphatrion_port; firewalld accepts it only from alphatrion_allowed_cidrs.
+alphatrion_repo_dir: "/home/{{ workstation_user }}/development/repos/alphatrion"
+alphatrion_data_dir: "/home/{{ workstation_user }}/.local/share/alphatrion"
+# Secrets and settings (Congress.gov key, energon URL and token): kept outside the
+# repo, chmod 600, created by hand. See alphatrion.env.example in the repo.
+alphatrion_env_file: "/home/{{ workstation_user }}/.config/alphatrion/alphatrion.env"
+alphatrion_image: localhost/alphatrion:latest
+alphatrion_analyze_image: localhost/alphatrion-analyze:latest   # run by energon GPU workers on this machine
+alphatrion_build: true            # build both images from alphatrion_repo_dir (on each run; podman's cache makes it cheap)
+alphatrion_port: 8091
+# Networks allowed to reach the dashboard. Empty = localhost only. Set the real
+# list in the host's (gitignored) host_vars, e.g. ["192.168.1.0/24", "10.0.5.0/24"].
+alphatrion_allowed_cidrs: []
+# CIDRs to remove from the firewall (ones dropped from the list above).
+alphatrion_revoked_cidrs: []
+alphatrion_autostart: true
