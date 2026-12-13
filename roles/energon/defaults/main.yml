@@ -1,0 +1,18 @@
+---
+# Optional (energon_enabled): the energon AI job queue, built from its git checkout.
+# The hub runs as a rootless quadlet on localhost and on the "energon" podman network
+# (other containers on this host, such as alphatrion, reach it as http://energon-hub:8090).
+# The worker is a user service that runs GPU jobs only while nobody is using the machine.
+energon_repo_dir: "/home/{{ workstation_user }}/development/repos/energon"
+energon_hub_enabled: true
+energon_worker_enabled: true
+energon_hub_image: localhost/energon-hub:latest
+energon_hub_bind: 127.0.0.1      # 0.0.0.0 would need a firewall rule; workers on other machines need that
+energon_hub_port: 8090
+energon_network: energon
+# Hub settings. Created once with a random UI password and session secret if missing;
+# Ansible never changes an existing file. Add OIDC settings to it by hand.
+energon_hub_env: "/home/{{ workstation_user }}/.config/energon-hub.env"
+energon_worker_name: "{{ inventory_hostname }}"
+# Extra worker.conf lines (see worker.conf.example in the repo), e.g. {min_idle: 10m}
+energon_worker_settings: {}

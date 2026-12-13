@@ -30,6 +30,7 @@ ollama_enabled: false
 
 # KVM/libvirt lab: isolated VM network, no-CoW image storage, noexec /srv/samples.
 research_lab_enabled: false
+energon_enabled: false           # AI job queue: hub on localhost + idle-aware GPU worker (rootless)
 alphatrion_enabled: false        # legislation tracker (rootless quadlet); needs the repo cloned and its env file
 
 # Keep big, replaceable data out of /home snapshots (see roles/storage/defaults).

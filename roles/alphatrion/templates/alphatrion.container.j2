@@ -6,6 +6,9 @@ After=network-online.target
 [Container]
 Image={{ alphatrion_image }}
 ContainerName=alphatrion
+{% if alphatrion_energon_local | bool %}
+Network={{ alphatrion_energon_network }}.network
+{% endif %}
 PublishPort={{ '' if alphatrion_allowed_cidrs else '127.0.0.1:' }}{{ alphatrion_port }}:8091
 # The image runs as uid 65532: map this user to it, so the data folder stays the user's.
 UserNS=keep-id:uid=65532,gid=65532

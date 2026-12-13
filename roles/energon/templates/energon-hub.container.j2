@@ -1,0 +1,19 @@
+# {{ ansible_managed }}
+[Unit]
+Description=energon hub (AI job queue), {{ energon_hub_bind }}:{{ energon_hub_port }}
+After=network-online.target
+
+[Container]
+ContainerName=energon-hub
+Image={{ energon_hub_image }}
+Network={{ energon_network }}.network
+PublishPort={{ energon_hub_bind }}:{{ energon_hub_port }}:8090
+Volume=energon-data:/data:Z
+Timezone=local
+EnvironmentFile={{ energon_hub_env }}
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

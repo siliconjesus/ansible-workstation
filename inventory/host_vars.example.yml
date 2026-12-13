@@ -26,5 +26,6 @@ containers_enabled: true
 ollama_enabled: true
 comfyui_enabled: true
 research_lab_enabled: true
+energon_enabled: true
 alphatrion_enabled: true
 alphatrion_allowed_cidrs: ["192.168.1.0/24"]   # networks that may open the dashboard

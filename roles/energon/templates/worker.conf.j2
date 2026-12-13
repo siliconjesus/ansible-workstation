@@ -1,0 +1,7 @@
+# {{ ansible_managed }} (the token line is kept from the existing file)
+hub_url = http://127.0.0.1:{{ energon_hub_port }}
+token = {{ energon_worker_token }}
+name = {{ energon_worker_name }}
+{% for k, v in energon_worker_settings.items() %}
+{{ k }} = {{ v }}
+{% endfor %}

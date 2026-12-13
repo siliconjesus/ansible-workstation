@@ -17,3 +17,8 @@ alphatrion_allowed_cidrs: []
 # CIDRs to remove from the firewall (ones dropped from the list above).
 alphatrion_revoked_cidrs: []
 alphatrion_autostart: true
+# Use the energon hub on this machine (role energon): join its podman network and,
+# if the settings file has no ALPHATRION_ENERGON_TOKEN yet, register an
+# "alphatrion" client that may run only alphatrion_analyze_image and write its URL and token there.
+alphatrion_energon_local: "{{ energon_enabled | default(false) }}"
+alphatrion_energon_network: "{{ energon_network | default('energon') }}"

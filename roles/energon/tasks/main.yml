@@ -1,0 +1,181 @@
+---
+- name: Look up the user's uid
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ workstation_user }}"
+
+- name: Check for the energon checkout
+  ansible.builtin.stat:
+    path: "{{ energon_repo_dir }}/Containerfile"
+  register: energon_repo
+
+- name: The energon repo must be cloned first
+  ansible.builtin.assert:
+    that: energon_repo.stat.exists
+    fail_msg: "No {{ energon_repo_dir }}/Containerfile: clone energon there, or set energon_repo_dir."
+    quiet: true
+
+- name: Rootless energon for workstation_user
+  become: true
+  become_user: "{{ workstation_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[workstation_user][1] }}"
+  vars:
+    energon_home: "/home/{{ workstation_user }}"
+  block:
+    - name: Folders for the quadlets, the worker and its settings
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        mode: "{{ item.mode }}"
+      loop:
+        - {path: "{{ energon_home }}/.config/containers/systemd", mode: "0755"}
+        - {path: "{{ energon_home }}/.config/systemd/user", mode: "0755"}
+        - {path: "{{ energon_home }}/.local/bin", mode: "0755"}
+        - {path: "{{ energon_home }}/.config/energon", mode: "0700"}    # worker token
+      loop_control:
+        label: "{{ item.path }}"
+
+    - name: Hub settings with a random UI password and session secret (only if missing)
+      ansible.builtin.copy:
+        dest: "{{ energon_hub_env }}"
+        content: |
+          # energon hub settings (created by Ansible once; edit freely, it is never overwritten)
+          ENERGON_UI_PASSWORD={{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_letters', 'digits'], length=24) }}
+          ENERGON_SECRET={{ lookup('ansible.builtin.password', '/dev/null', chars=['hexdigits'], length=64) | lower }}
+        mode: "0600"
+        force: false
+      no_log: true
+
+    - name: Version of the checkout (for the image's version label)
+      ansible.builtin.command: git -C {{ energon_repo_dir }} describe --always --dirty  # noqa: command-instead-of-module (the git module has no describe)
+      register: energon_version
+      changed_when: false
+      check_mode: false
+
+    - name: Build the hub image (it also carries the worker binary)
+      ansible.builtin.command:
+        cmd: podman build -q -t {{ energon_hub_image }} --build-arg VERSION={{ energon_version.stdout }} -f Containerfile .
+        chdir: "{{ energon_repo_dir }}"
+      register: energon_built
+      changed_when: false    # compared with the running container below
+      when: not ansible_check_mode
+
+    - name: Network and hub quadlets
+      ansible.builtin.template:
+        src: "{{ item }}.j2"
+        dest: "{{ energon_home }}/.config/containers/systemd/{{ item }}"
+        mode: "0644"
+      loop: [energon.network, energon-hub.container]
+      register: energon_quadlets
+
+    - name: Image id the hub runs now
+      ansible.builtin.command: podman inspect --format '{{ "{{" }}.Image{{ "}}" }}' energon-hub
+      register: energon_running
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Reload the user's systemd  # noqa: no-handler (must happen before the start below)
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+        scope: user
+      when: energon_quadlets is changed
+
+    - name: Start the hub (restart on a new quadlet or image)
+      ansible.builtin.systemd_service:
+        name: energon-hub.service
+        scope: user
+        state: "{{ 'restarted' if (energon_quadlets is changed or energon_running.stdout != energon_built.stdout | default('')) else 'started' }}"
+      when: energon_hub_enabled | bool and not ansible_check_mode
+
+    - name: Wait for the hub
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ energon_hub_port }}/downloads/install-worker.ps1"
+        method: HEAD
+      register: energon_up
+      until: energon_up.status == 200
+      retries: 20
+      delay: 3
+      when: energon_hub_enabled | bool and not ansible_check_mode
+
+    - name: Worker binary from the hub image
+      when: energon_worker_enabled | bool and not ansible_check_mode
+      block:
+        - name: Copy it out of the image
+          ansible.builtin.shell: |
+            set -e
+            c=$(podman create {{ energon_hub_image }})
+            trap 'podman rm -f "$c" >/dev/null' EXIT
+            podman cp "$c":/downloads/energon-worker-linux-amd64 {{ energon_home }}/.config/energon/energon-worker.new
+          changed_when: false
+
+        - name: Install it
+          ansible.builtin.copy:
+            src: "{{ energon_home }}/.config/energon/energon-worker.new"
+            dest: "{{ energon_home }}/.local/bin/energon-worker"
+            remote_src: true
+            mode: "0755"
+          register: energon_worker_bin
+
+    - name: Existing worker settings
+      ansible.builtin.slurp:
+        src: "{{ energon_home }}/.config/energon/worker.conf"
+      register: energon_worker_conf
+      failed_when: false
+      no_log: true
+      when: energon_worker_enabled | bool
+
+    - name: Keep the worker's token from its settings file
+      ansible.builtin.set_fact:
+        energon_worker_token: "{{ (energon_worker_conf.content | b64decode | regex_search('(?m)^token\\s*=\\s*(\\S+)', '\\1') | default([''], true)) | first }}"
+      no_log: true
+      when: energon_worker_enabled | bool and energon_worker_conf.content is defined
+
+    - name: Register this worker with the hub (new token; an existing worker of that name gets a fresh one)
+      ansible.builtin.shell: |
+        podman exec energon-hub energon-hub -data /data worker add {{ energon_worker_name | quote }} 2>/dev/null ||
+          podman exec energon-hub energon-hub -data /data worker token {{ energon_worker_name | quote }}
+      register: energon_new_token
+      changed_when: true
+      no_log: true
+      when: energon_worker_enabled | bool and not ansible_check_mode and (energon_worker_token | default('')) == ''
+
+    - name: Use the new token  # noqa: no-handler (needed by the next task)
+      ansible.builtin.set_fact:
+        energon_worker_token: "{{ energon_new_token.stdout | trim }}"
+      no_log: true
+      when: energon_new_token is changed
+
+    - name: Worker settings
+      ansible.builtin.template:
+        src: worker.conf.j2
+        dest: "{{ energon_home }}/.config/energon/worker.conf"
+        mode: "0600"
+      register: energon_conf
+      no_log: true
+      when: energon_worker_enabled | bool and not ansible_check_mode
+
+    - name: Worker service
+      ansible.builtin.copy:
+        src: "{{ energon_repo_dir }}/deploy/systemd/energon-worker.service"
+        dest: "{{ energon_home }}/.config/systemd/user/energon-worker.service"
+        remote_src: true
+        mode: "0644"
+      register: energon_unit
+      when: energon_worker_enabled | bool
+
+    - name: Start the worker (restart on a new binary, settings or unit)
+      ansible.builtin.systemd_service:
+        name: energon-worker.service
+        scope: user
+        daemon_reload: "{{ energon_unit is changed }}"
+        enabled: true
+        state: "{{ 'restarted' if (energon_worker_bin is changed or energon_conf is changed or energon_unit is changed) else 'started' }}"
+      when: energon_worker_enabled | bool and not ansible_check_mode
+
+- name: Next steps
+  ansible.builtin.debug:
+    msg: >-
+      energon hub: http://127.0.0.1:{{ energon_hub_port }} (UI password in {{ energon_hub_env }}).
+      Worker: journalctl --user -u energon-worker -f; check idle detection with energon-worker status.
