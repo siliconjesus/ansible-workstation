@@ -1,0 +1,49 @@
+---
+# Headless Fedora servers (VMs on the Proxmox hosts): rootless podman services only.
+#   ansible-playbook server.yml --check --diff     # dry run
+#   ansible-playbook server.yml                     # real run (cloud images: passwordless sudo)
+# Roles shared with site.yml: energon (hub, no GPU worker) and alphatrion (dashboard).
+- name: Configure the Fedora servers
+  hosts: servers
+  become: true
+  gather_facts: false
+
+  pre_tasks:
+    - name: Make sure Ansible's dnf5 bindings are installed
+      ansible.builtin.raw: rpm -q python3-libdnf5 >/dev/null || dnf -y install python3-libdnf5
+      register: bootstrap
+      changed_when: "'Installing' in bootstrap.stdout"
+      check_mode: false
+      tags: [always]
+
+    - name: Gather facts
+      ansible.builtin.setup:
+      tags: [always]
+
+    - name: This playbook is for Fedora only
+      ansible.builtin.assert:
+        that: ansible_distribution == 'Fedora'
+        fail_msg: "Expected Fedora, found {{ ansible_distribution }}"
+      tags: [always]
+
+    - name: Time zone (cloud images start in UTC)
+      community.general.timezone:
+        name: "{{ server_timezone | default('America/New_York') }}"
+      tags: [always]
+
+    - name: Podman, git and firewalld
+      ansible.builtin.dnf5:
+        name: [podman, git-core, firewalld, python3-firewall]
+        state: present
+      tags: [always]
+
+    - name: Firewalld on
+      ansible.builtin.systemd_service:
+        name: firewalld
+        enabled: true
+        state: started
+      tags: [always]
+
+  roles:
+    - {role: energon, tags: [energon], when: energon_enabled | bool}
+    - {role: alphatrion, tags: [alphatrion], when: alphatrion_enabled | bool}

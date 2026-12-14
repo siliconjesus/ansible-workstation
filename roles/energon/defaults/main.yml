@@ -14,5 +14,14 @@ energon_network: energon
 # Ansible never changes an existing file. Add OIDC settings to it by hand.
 energon_hub_env: "/home/{{ workstation_user }}/.config/energon-hub.env"
 energon_worker_name: "{{ inventory_hostname }}"
+# Hub the worker talks to: this machine's by default, or another host's, e.g.
+# http://hub.example.lan:8090 (then set energon_hub_enabled: false here).
+energon_worker_hub_url: "http://127.0.0.1:{{ energon_hub_port }}"
+# Networks firewalld lets reach the hub's port when energon_hub_bind isn't localhost
+# (other machines' workers). Empty = none. Real list in the host's gitignored host_vars.
+energon_hub_allowed_cidrs: []
+energon_hub_revoked_cidrs: []
+# Keep the user's services running with nobody logged in (servers; perceptor too).
+energon_linger: true
 # Extra worker.conf lines (see worker.conf.example in the repo), e.g. {min_idle: 10m}
 energon_worker_settings: {}

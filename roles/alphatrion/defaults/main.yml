@@ -9,7 +9,12 @@ alphatrion_data_dir: "/home/{{ workstation_user }}/.local/share/alphatrion"
 alphatrion_env_file: "/home/{{ workstation_user }}/.config/alphatrion/alphatrion.env"
 alphatrion_image: localhost/alphatrion:latest
 alphatrion_analyze_image: localhost/alphatrion-analyze:latest   # run by energon GPU workers on this machine
-alphatrion_build: true            # build both images from alphatrion_repo_dir (on each run; podman's cache makes it cheap)
+alphatrion_build: true            # build the images below from alphatrion_repo_dir (on each run; podman's cache makes it cheap)
+alphatrion_build_dashboard: "{{ alphatrion_service }}"   # the dashboard image, where the service runs
+alphatrion_build_analyze: true    # the analyze image, where an energon GPU worker runs it
+# Run the dashboard service here. false = a GPU machine that only builds the analyze
+# image: the service, its quadlet and its firewall rules are removed.
+alphatrion_service: true
 alphatrion_port: 8091
 # Networks allowed to reach the dashboard. Empty = localhost only. Set the real
 # list in the host's (gitignored) host_vars, e.g. ["192.168.1.0/24", "10.0.5.0/24"].

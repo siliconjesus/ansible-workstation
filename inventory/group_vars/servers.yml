@@ -1,0 +1,6 @@
+---
+# Headless Fedora servers (server.yml). Per-host settings in the gitignored host_vars.
+workstation_user: "{{ ansible_user }}"
+energon_enabled: false
+energon_worker_enabled: false    # no GPU on these; workers run on the GPU machines
+alphatrion_enabled: false

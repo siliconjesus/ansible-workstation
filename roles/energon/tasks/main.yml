@@ -15,6 +15,12 @@
     fail_msg: "No {{ energon_repo_dir }}/Containerfile: clone energon there, or set energon_repo_dir."
     quiet: true
 
+- name: Keep the user's services running with nobody logged in
+  ansible.builtin.command: loginctl enable-linger {{ workstation_user }}
+  args:
+    creates: "/var/lib/systemd/linger/{{ workstation_user }}"
+  when: energon_linger | bool
+
 - name: Rootless energon for workstation_user
   become: true
   become_user: "{{ workstation_user }}"
@@ -66,7 +72,7 @@
         src: "{{ item }}.j2"
         dest: "{{ energon_home }}/.config/containers/systemd/{{ item }}"
         mode: "0644"
-      loop: [energon.network, energon-hub.container]
+      loop: "{{ ['energon.network'] + (['energon-hub.container'] if energon_hub_enabled | bool else []) }}"
       register: energon_quadlets
 
     - name: Image id the hub runs now
@@ -173,6 +179,44 @@
         enabled: true
         state: "{{ 'restarted' if (energon_worker_bin is changed or energon_conf is changed or energon_unit is changed) else 'started' }}"
       when: energon_worker_enabled | bool and not ansible_check_mode
+
+- name: Let other machines' workers reach the hub
+  ansible.posix.firewalld:
+    rich_rule: 'rule family="ipv4" source address="{{ item.cidr }}" port port="{{ energon_hub_port }}" protocol="tcp" accept'
+    permanent: true
+    immediate: true
+    state: "{{ item.state }}"
+  loop: "{{ energon_hub_allowed_cidrs | map('community.general.dict_kv', 'cidr') | map('combine', {'state': 'enabled'}) | list
+            + energon_hub_revoked_cidrs | map('community.general.dict_kv', 'cidr') | map('combine', {'state': 'disabled'}) | list }}"
+  loop_control:
+    label: "{{ item.cidr }} {{ item.state }}"
+  when: energon_hub_enabled | bool
+
+- name: Stop and remove the hub on a machine that no longer runs one
+  when: not energon_hub_enabled | bool
+  become: true
+  become_user: "{{ workstation_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[workstation_user][1] }}"
+  block:
+    - name: Stop the hub
+      ansible.builtin.systemd_service:
+        name: energon-hub.service
+        scope: user
+        state: stopped
+      failed_when: false
+
+    - name: Remove its quadlet
+      ansible.builtin.file:
+        path: "/home/{{ workstation_user }}/.config/containers/systemd/energon-hub.container"
+        state: absent
+      register: energon_hub_removed
+
+    - name: Reload the user's systemd  # noqa: no-handler
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+        scope: user
+      when: energon_hub_removed is changed
 
 - name: Next steps
   ansible.builtin.debug:

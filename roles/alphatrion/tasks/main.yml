@@ -19,8 +19,10 @@
   ansible.builtin.stat:
     path: "{{ alphatrion_env_file }}"
   register: alphatrion_env
+  when: alphatrion_service | bool
 
 - name: The settings file must exist (it holds API keys, so Ansible doesn't write it)
+  when: alphatrion_service | bool
   ansible.builtin.assert:
     that: alphatrion_env.stat.exists and alphatrion_env.stat.mode in ['0600', '0400']
     fail_msg: "Create {{ alphatrion_env_file }} (chmod 600) from alphatrion.env.example in the repo."
@@ -53,9 +55,8 @@
       ansible.builtin.command:
         cmd: podman build -q -t {{ item.tag }} -f {{ item.file }} --build-arg VERSION={{ alphatrion_version.stdout }} .
         chdir: "{{ alphatrion_repo_dir }}"
-      loop:
-        - {tag: "{{ alphatrion_image }}", file: Containerfile}
-        - {tag: "{{ alphatrion_analyze_image }}", file: images/analyze/Containerfile}
+      loop: "{{ ([{'tag': alphatrion_image, 'file': 'Containerfile'}] if alphatrion_build_dashboard | bool else [])
+                + ([{'tag': alphatrion_analyze_image, 'file': 'images/analyze/Containerfile'}] if alphatrion_build_analyze | bool else []) }}"
       loop_control:
         label: "{{ item.tag }}"
       register: alphatrion_built
@@ -67,7 +68,7 @@
         src: "{{ alphatrion_env_file }}"
       register: alphatrion_env_content
       no_log: true
-      when: alphatrion_energon_local | bool
+      when: alphatrion_service | bool and alphatrion_energon_local | bool
 
     - name: Register alphatrion as a client of the local energon hub (allowed to run only the analyze image)
       ansible.builtin.shell: |
@@ -77,7 +78,7 @@
       changed_when: true
       no_log: true
       when: >-
-        alphatrion_energon_local | bool and not ansible_check_mode and
+        alphatrion_service | bool and alphatrion_energon_local | bool and not ansible_check_mode and
         (alphatrion_env_content.content | b64decode) is not search('(?m)^ALPHATRION_ENERGON_TOKEN=\\S')
 
     - name: Write the hub's URL and the token into the settings file  # noqa: no-handler (needed before the start below)
@@ -96,6 +97,7 @@
       when: alphatrion_client_token is changed
 
     - name: Quadlet
+      when: alphatrion_service | bool
       ansible.builtin.template:
         src: alphatrion.container.j2
         dest: "/home/{{ workstation_user }}/.config/containers/systemd/alphatrion.container"
@@ -103,6 +105,7 @@
       register: alphatrion_quadlet
 
     - name: Image id the service runs now
+      when: alphatrion_service | bool
       ansible.builtin.command: podman inspect --format '{{ "{{" }}.Image{{ "}}" }}' alphatrion
       register: alphatrion_running
       changed_when: false
@@ -113,7 +116,7 @@
       ansible.builtin.systemd_service:
         daemon_reload: true
         scope: user
-      when: alphatrion_quadlet is changed
+      when: alphatrion_service | bool and alphatrion_quadlet is changed
 
     - name: Start alphatrion (restart on a new quadlet or image)
       ansible.builtin.systemd_service:
@@ -121,7 +124,28 @@
         scope: user
         state: "{{ 'restarted' if (alphatrion_quadlet is changed or alphatrion_env_written is changed or (alphatrion_built.results | default([]) | length > 0
                 and alphatrion_running.stdout | default('') != (alphatrion_built.results[0].stdout | default('')))) else 'started' }}"
-      when: alphatrion_autostart | bool and not ansible_check_mode
+      when: alphatrion_service | bool and alphatrion_autostart | bool and not ansible_check_mode
+
+    - name: Stop the service on a machine that no longer runs it
+      ansible.builtin.systemd_service:
+        name: alphatrion.service
+        scope: user
+        state: stopped
+      failed_when: false
+      when: not alphatrion_service | bool
+
+    - name: Remove its quadlet
+      ansible.builtin.file:
+        path: "/home/{{ workstation_user }}/.config/containers/systemd/alphatrion.container"
+        state: absent
+      register: alphatrion_quadlet_removed
+      when: not alphatrion_service | bool
+
+    - name: Reload the user's systemd after removing it  # noqa: no-handler
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+        scope: user
+      when: alphatrion_quadlet_removed is changed
 
 - name: Open the dashboard to the allowed networks only
   ansible.posix.firewalld:
@@ -129,15 +153,15 @@
     permanent: true
     immediate: true
     state: enabled
-  loop: "{{ alphatrion_allowed_cidrs }}"
+  loop: "{{ alphatrion_allowed_cidrs if alphatrion_service | bool else [] }}"
 
-- name: Close it to networks no longer allowed
+- name: Close it to networks no longer allowed (all of them where the service no longer runs)
   ansible.posix.firewalld:
     rich_rule: 'rule family="ipv4" source address="{{ item }}" port port="{{ alphatrion_port }}" protocol="tcp" accept'
     permanent: true
     immediate: true
     state: disabled
-  loop: "{{ alphatrion_revoked_cidrs }}"
+  loop: "{{ alphatrion_revoked_cidrs + ([] if alphatrion_service | bool else alphatrion_allowed_cidrs) }}"
 
 - name: Next steps
   ansible.builtin.debug:
