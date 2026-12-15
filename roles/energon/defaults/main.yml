@@ -11,7 +11,7 @@ energon_hub_bind: 127.0.0.1      # 0.0.0.0 would need a firewall rule; workers o
 energon_hub_port: 8090
 energon_network: energon
 # Hub settings. Created once with a random UI password and session secret if missing;
-# Ansible never changes an existing file. Add OIDC settings to it by hand.
+# Ansible never changes an existing file, apart from the single sign-on lines below.
 energon_hub_env: "/home/{{ workstation_user }}/.config/energon-hub.env"
 energon_worker_name: "{{ inventory_hostname }}"
 # Hub the worker talks to: this machine's by default, or another host's, e.g.
@@ -25,3 +25,12 @@ energon_hub_revoked_cidrs: []
 energon_linger: true
 # Extra worker.conf lines (see worker.conf.example in the repo), e.g. {min_idle: 10m}
 energon_worker_settings: {}
+# Single sign-on (OIDC, e.g. the lab's Keycloak). Empty issuer = no SSO (password only).
+# The break-glass ENERGON_UI_PASSWORD keeps working alongside it.
+energon_oidc_issuer: ""            # e.g. https://sso.example/realms/lab
+energon_oidc_client_id: energon
+energon_oidc_client_secret: ""     # e.g. a keyring lookup in the host's gitignored host_vars
+energon_url: ""                    # the hub's URL as browsers see it, for the OIDC redirect
+# PEM file on the Ansible machine with the CA that signed the SSO server's certificate,
+# when it isn't a public one (e.g. /etc/ipa/ca.crt). Empty = the image's own CA bundle.
+energon_oidc_ca: ""

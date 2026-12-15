@@ -11,6 +11,11 @@ PublishPort={{ energon_hub_bind }}:{{ energon_hub_port }}:8090
 Volume=energon-data:/data:Z
 Timezone=local
 EnvironmentFile={{ energon_hub_env }}
+{% if energon_oidc_issuer and energon_oidc_ca %}
+# The SSO server's CA, on top of the image's bundle (Go reads every file in SSL_CERT_DIR)
+Volume={{ energon_home }}/.config/energon-ca:/etc/energon-ca:ro,z
+Environment=SSL_CERT_DIR=/etc/energon-ca
+{% endif %}
 
 [Service]
 Restart=always

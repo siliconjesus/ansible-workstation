@@ -39,6 +39,7 @@
         - {path: "{{ energon_home }}/.config/systemd/user", mode: "0755"}
         - {path: "{{ energon_home }}/.local/bin", mode: "0755"}
         - {path: "{{ energon_home }}/.config/energon", mode: "0700"}    # worker token
+        - {path: "{{ energon_home }}/.config/energon-ca", mode: "0755"} # SSO server's CA
       loop_control:
         label: "{{ item.path }}"
 
@@ -52,6 +53,31 @@
         mode: "0600"
         force: false
       no_log: true
+
+    - name: Single sign-on settings in the hub's file
+      ansible.builtin.lineinfile:
+        path: "{{ energon_hub_env }}"
+        regexp: "^{{ item.key }}="
+        line: "{{ item.key }}={{ item.value }}"
+        state: "{{ 'present' if energon_oidc_issuer else 'absent' }}"
+      loop:
+        - {key: ENERGON_OIDC_ISSUER, value: "{{ energon_oidc_issuer }}"}
+        - {key: ENERGON_OIDC_CLIENT_ID, value: "{{ energon_oidc_client_id }}"}
+        - {key: ENERGON_OIDC_CLIENT_SECRET, value: "{{ energon_oidc_client_secret }}"}
+        - {key: ENERGON_URL, value: "{{ energon_url }}"}
+      loop_control:
+        label: "{{ item.key }}"
+      register: energon_oidc_env
+      when: energon_hub_enabled | bool
+      no_log: true
+
+    - name: CA for the SSO server's certificate
+      ansible.builtin.copy:
+        src: "{{ energon_oidc_ca }}"
+        dest: "{{ energon_home }}/.config/energon-ca/sso-ca.crt"
+        mode: "0644"
+      register: energon_oidc_cafile
+      when: energon_hub_enabled | bool and energon_oidc_issuer | length > 0 and energon_oidc_ca | length > 0
 
     - name: Version of the checkout (for the image's version label)
       ansible.builtin.command: git -C {{ energon_repo_dir }} describe --always --dirty  # noqa: command-instead-of-module (the git module has no describe)
@@ -92,7 +118,8 @@
       ansible.builtin.systemd_service:
         name: energon-hub.service
         scope: user
-        state: "{{ 'restarted' if (energon_quadlets is changed or energon_running.stdout != energon_built.stdout | default('')) else 'started' }}"
+        state: "{{ 'restarted' if (energon_quadlets is changed or energon_oidc_env is changed or energon_oidc_cafile is changed
+                  or energon_running.stdout != energon_built.stdout | default('')) else 'started' }}"
       when: energon_hub_enabled | bool and not ansible_check_mode
 
     - name: Wait for the hub
