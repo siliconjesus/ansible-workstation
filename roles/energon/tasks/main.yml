@@ -38,6 +38,24 @@
       });
   when: energon_worker_enabled | bool and energon_allow_sleep_inhibit | bool
 
+- name: Check for GDM's settings profile
+  ansible.builtin.stat:
+    path: /etc/dconf/profile/gdm
+  register: energon_gdm_profile
+
+- name: Keep the login screen from suspending the machine (GDM)
+  ansible.builtin.copy:
+    dest: /etc/dconf/db/gdm.d/90-energon-no-suspend
+    mode: "0644"
+    content: |
+      # Managed by Ansible (energon role): after a reboot with nobody logged in,
+      # the energon worker must stay reachable, so the login screen never suspends.
+      [org/gnome/settings-daemon/plugins/power]
+      sleep-inactive-ac-type='nothing'
+      sleep-inactive-battery-type='suspend'
+  when: energon_worker_enabled | bool and energon_login_screen_no_suspend | bool and energon_gdm_profile.stat.exists
+  notify: Rebuild the dconf databases
+
 - name: Rootless energon for workstation_user
   become: true
   become_user: "{{ workstation_user }}"
