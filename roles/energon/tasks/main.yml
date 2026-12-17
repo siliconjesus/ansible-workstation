@@ -21,6 +21,23 @@
     creates: "/var/lib/systemd/linger/{{ workstation_user }}"
   when: energon_linger | bool
 
+- name: Let the user's services block sleep with nobody logged in (polkit)
+  ansible.builtin.copy:
+    dest: /etc/polkit-1/rules.d/50-energon-inhibit-sleep.rules
+    mode: "0644"
+    content: |
+      // Managed by Ansible (energon role). The user's services, e.g. GPU jobs and
+      // benchmarks after a reboot, may hold sleep/idle inhibitor locks without a
+      // login session. Nothing else changes: only these two actions, only this user.
+      polkit.addRule(function(action, subject) {
+          if ((action.id == "org.freedesktop.login1.inhibit-block-sleep" ||
+               action.id == "org.freedesktop.login1.inhibit-block-idle") &&
+              subject.user == "{{ workstation_user }}") {
+              return polkit.Result.YES;
+          }
+      });
+  when: energon_worker_enabled | bool and energon_allow_sleep_inhibit | bool
+
 - name: Rootless energon for workstation_user
   become: true
   become_user: "{{ workstation_user }}"

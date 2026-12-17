@@ -23,6 +23,10 @@ energon_hub_allowed_cidrs: []
 energon_hub_revoked_cidrs: []
 # Keep the user's services running with nobody logged in (servers; perceptor too).
 energon_linger: true
+# Let the user's services keep the machine awake (systemd-inhibit sleep/idle) with
+# nobody logged in, e.g. GPU jobs and benchmarks that run overnight after a reboot.
+# Without it Fedora asks for an admin password unless the user has a session.
+energon_allow_sleep_inhibit: true
 # Extra worker.conf lines (see worker.conf.example in the repo), e.g. {min_idle: 10m}
 energon_worker_settings: {}
 # Single sign-on (OIDC, e.g. the lab's Keycloak). Empty issuer = no SSO (password only).
