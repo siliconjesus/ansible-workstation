@@ -96,6 +96,30 @@
       no_log: true
       when: alphatrion_client_token is changed
 
+    - name: MCP token in the settings file (added once, never changed)
+      ansible.builtin.shell: |
+        set -o pipefail
+        if grep -q '^ALPHATRION_MCP_TOKEN=.' {{ alphatrion_env_file | quote }}; then
+          echo kept
+        else
+          printf 'ALPHATRION_MCP_TOKEN=%s\n' "$(head -c 32 /dev/urandom | base64 -w0 | tr -dc A-Za-z0-9)" >> {{ alphatrion_env_file | quote }}
+          echo added
+        fi
+      args:
+        executable: /bin/bash
+      register: alphatrion_mcp_token
+      changed_when: alphatrion_mcp_token.stdout == 'added'
+      when: alphatrion_service | bool and alphatrion_mcp | bool and not ansible_check_mode
+
+    - name: Dashboard URL for links in MCP results  # noqa: no-handler (needed before the start below)
+      ansible.builtin.lineinfile:
+        path: "{{ alphatrion_env_file }}"
+        regexp: "^ALPHATRION_URL="
+        line: "ALPHATRION_URL={{ alphatrion_url }}"
+        mode: "0600"
+      register: alphatrion_url_written
+      when: alphatrion_service | bool and alphatrion_url | length > 0
+
     - name: Quadlet
       when: alphatrion_service | bool
       ansible.builtin.template:
@@ -122,7 +146,8 @@
       ansible.builtin.systemd_service:
         name: alphatrion.service
         scope: user
-        state: "{{ 'restarted' if (alphatrion_quadlet is changed or alphatrion_env_written is changed or (alphatrion_built.results | default([]) | length > 0
+        state: "{{ 'restarted' if (alphatrion_quadlet is changed or alphatrion_env_written is changed
+                or alphatrion_mcp_token is changed or alphatrion_url_written is changed or (alphatrion_built.results | default([]) | length > 0
                 and alphatrion_running.stdout | default('') != (alphatrion_built.results[0].stdout | default('')))) else 'started' }}"
       when: alphatrion_service | bool and alphatrion_autostart | bool and not ansible_check_mode
 

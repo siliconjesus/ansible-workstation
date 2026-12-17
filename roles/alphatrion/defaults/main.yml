@@ -27,3 +27,9 @@ alphatrion_autostart: true
 # "alphatrion" client that may run only alphatrion_analyze_image and write its URL and token there.
 alphatrion_energon_local: "{{ energon_enabled | default(false) }}"
 alphatrion_energon_network: "{{ energon_network | default('energon') }}"
+# Read-only MCP tools at /mcp, for chatbots (Open WebUI) and AI clients. On first run
+# a random ALPHATRION_MCP_TOKEN is added to the settings file; clients send it as
+# "Authorization: Bearer <token>". It is never changed afterwards.
+alphatrion_mcp: false
+# The dashboard's URL as people see it (links in MCP results), e.g. http://alphatrion.example:8091
+alphatrion_url: ""
