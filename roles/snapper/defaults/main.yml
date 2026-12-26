@@ -9,5 +9,13 @@ snapper_limits:
   TIMELINE_LIMIT_WEEKLY: "2"
   TIMELINE_LIMIT_MONTHLY: "1"
   TIMELINE_LIMIT_YEARLY: "0"
+# Per-config overrides of snapper_limits. /home holds big, short-lived files
+# (models, ISOs, VM disks); a deleted file stays on disk until the last snapshot
+# holding it expires, so /home keeps hours and two days, no weeks or months.
+snapper_limits_by_config:
+  home:
+    TIMELINE_LIMIT_DAILY: "2"
+    TIMELINE_LIMIT_WEEKLY: "0"
+    TIMELINE_LIMIT_MONTHLY: "0"
 # Pre/post snapshot of / around each dnf transaction
 snapper_dnf_snapshots: true

@@ -21,7 +21,7 @@
   ansible.builtin.lineinfile:
     path: /etc/snapper/configs/{{ item.0.name }}
     regexp: "^{{ item.1.key }}="
-    line: '{{ item.1.key }}="{{ item.1.value }}"'
+    line: '{{ item.1.key }}="{{ (snapper_limits_by_config[item.0.name] | default({}))[item.1.key] | default(item.1.value) }}"'
   loop: "{{ snapper_configs | product(snapper_limits | dict2items) | list }}"
   loop_control:
     label: "{{ item.0.name }} {{ item.1.key }}"
