@@ -20,6 +20,10 @@ lmstudio_server_lan: false
 lmstudio_lan_cidr: 192.168.1.0/24
 
 # ComfyUI in a uv virtualenv, user service on localhost:8188 (see roles/comfyui/defaults).
+# SrvSurvey-XP (Elite Dangerous companion AppImage; updates itself after install).
+# Role comes from the SrvSurveyXP-ansible collection in requirements.yml.
+srvsurvey_enabled: false
+
 comfyui_enabled: false
 
 # Podman with GPU access (NVIDIA CDI). Needed by the ollama role.

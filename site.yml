@@ -40,6 +40,11 @@
     - {role: apps, tags: [apps]}
     - {role: gaming, tags: [gaming]}
     - {role: lmstudio, tags: [lmstudio]}
+    - role: siliconjesus.srvsurveyxp.srvsurvey   # from SrvSurveyXP-ansible (requirements.yml)
+      tags: [srvsurvey]
+      when: srvsurvey_enabled | bool
+      vars:
+        srvsurvey_user: "{{ workstation_user }}"
     - {role: comfyui, tags: [comfyui], when: comfyui_enabled | bool}
     - {role: restore, tags: [restore]}
     - {role: dotfiles, tags: [dotfiles]}

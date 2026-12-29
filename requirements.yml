@@ -6,3 +6,7 @@ collections:
     version: ">=2.0.0"
   - name: community.libvirt
     version: ">=1.3.0"
+  # SrvSurvey-XP installer (Elite Dangerous companion); its own public repo
+  - name: https://github.com/siliconjesus/SrvSurveyXP-ansible.git
+    type: git
+    version: v1.0.0
