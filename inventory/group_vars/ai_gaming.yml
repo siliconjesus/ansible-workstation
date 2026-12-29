@@ -24,6 +24,11 @@ lmstudio_lan_cidr: 192.168.1.0/24
 # Role comes from the SrvSurveyXP-ansible collection in requirements.yml.
 srvsurvey_enabled: false
 
+# Task Manager TMOG (tmog.org), from the tmog-ansible collection in requirements.yml.
+# The two optional read grants (CPU package power, SMBIOS memory details) stay off
+# unless set per host: tmog_grant_power_read / tmog_grant_dmi_read.
+tmog_enabled: true
+
 comfyui_enabled: false
 
 # Podman with GPU access (NVIDIA CDI). Needed by the ollama role.

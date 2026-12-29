@@ -52,6 +52,7 @@ Real run. `-K` asks for your sudo password. Run one part with `--tags nvidia`, `
 | `gaming` | Steam, gamescope, MangoHud, gamemode; `~/.config/gamemode.ini` frees VRAM when a game starts (unloads LM Studio models, stops Ollama) and switches to the performance power profile |
 | `lmstudio` | LM Studio AppImage + menu entry; firewall rule opening the server port to the LAN only when `lmstudio_server_lan: true` |
 | `siliconjesus.srvsurveyxp.srvsurvey` | Optional (`srvsurvey_enabled`): [SrvSurvey-XP](https://github.com/Fenris159/SrvSurvey) Elite Dangerous companion, from its own collection [SrvSurveyXP-ansible](https://github.com/siliconjesus/SrvSurveyXP-ansible) (pinned in `requirements.yml`). Installs the AppImage in `~/Applications/SrvSurvey` once, then the app updates itself |
+| `siliconjesus.tmog.tmog` | [Task Manager TMOG](https://tmog.org/) (`tmog_enabled`, on by default), from its own collection [tmog-ansible](https://github.com/siliconjesus/tmog-ansible) (pinned in `requirements.yml`). Installs the AppImage in `~/Applications/TMOG` once from TMOG's release manifest (SHA-256 checked), then the app updates itself. Optional power and SMBIOS read grants: `tmog_grant_power_read`, `tmog_grant_dmi_read` |
 | `comfyui` | Optional (`comfyui_enabled`): ComfyUI from git in a uv virtualenv (Fedora's Python 3.13 package, PyTorch cu130 wheels for both cards), the built-in ComfyUI-Manager, data in `~/ComfyUI-Shared` (models, input, output, custom nodes); `~/.local/bin/comfyui` launcher, `comfyui-gen "prompt"` CLI that renders an image with Z-Image Turbo through the API; downloads the Z-Image Turbo models (~20 GB, sha256-checked; `comfyui_models`, off with `comfyui_download_models: false`), `comfyui` user service on **localhost:8188** (not started at login unless `comfyui_autostart`), menu entry; LAN access only with `comfyui_lan: true` |
 | `restore` | Once only: unpacks chosen folders from an old home-folder tarball into `~` without overwriting, and others (like `.config`) into `~/restored-from-backup` to pick from |
 | `dotfiles` | Clones [rcfiles](https://github.com/siliconjesus/rcfiles) and links `.bashrc`, `.vimrc`, `.inputrc`, git config and the Claude Code status line script (old files saved as `*.pre-ansible`); copies Claude Code's `settings.json` (old one kept as a timestamped backup) |
@@ -91,5 +92,5 @@ and set `base_ssh_pubkeys` in host_vars (the default reads the control machine's
 ## Not done yet
 
 
-- Gemini Desktop, Claude Desktop, TMOG: no install source chosen (see `roles/apps/defaults/main.yml`).
+- Gemini Desktop, Claude Desktop: no install source chosen (see `roles/apps/defaults/main.yml`).
 - A kickstart file for a hands-off install.

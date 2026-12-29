@@ -10,3 +10,7 @@ collections:
   - name: https://github.com/siliconjesus/SrvSurveyXP-ansible.git
     type: git
     version: v1.1.0
+  # Task Manager TMOG installer; its own public repo
+  - name: https://github.com/siliconjesus/tmog-ansible.git
+    type: git
+    version: v1.0.1

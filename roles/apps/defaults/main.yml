@@ -34,5 +34,3 @@ apps_pending:
     note: no official Google build for Linux confirmed; check before using a third-party wrapper
   - name: Claude Desktop
     note: check claude.ai/download for an official Linux build before using a community package
-  - name: TMOG
-    note: "TMOG Task Manager; has a macOS build, check for a Linux one"

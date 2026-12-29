@@ -45,6 +45,11 @@
       when: srvsurvey_enabled | bool
       vars:
         srvsurvey_user: "{{ workstation_user }}"
+    - role: siliconjesus.tmog.tmog   # from tmog-ansible (requirements.yml)
+      tags: [tmog]
+      when: tmog_enabled | bool
+      vars:
+        tmog_user: "{{ workstation_user }}"
     - {role: comfyui, tags: [comfyui], when: comfyui_enabled | bool}
     - {role: restore, tags: [restore]}
     - {role: dotfiles, tags: [dotfiles]}
